@@ -94,7 +94,7 @@ importers:
         version: 1.0.12
       workerpool:
         specifier: ^9.3.3
-        version: 9.3.3
+        version: 9.3.4
     devDependencies:
       '@types/lodash.debounce':
         specifier: ^4.0.9
@@ -138,7 +138,7 @@ importers:
         version: 3.17.5
       workerpool:
         specifier: ^9.3.3
-        version: 9.3.3
+        version: 9.3.4
     devDependencies:
       '@types/semver':
         specifier: ^7.7.0
@@ -215,7 +215,7 @@ importers:
         version: 3.17.5
       workerpool:
         specifier: ^9.3.3
-        version: 9.3.3
+        version: 9.3.4
     devDependencies:
       '@neo4j-ndl/base':
         specifier: ^3.2.10
@@ -7376,8 +7376,8 @@ packages:
   workerpool@6.5.1:
     resolution: {integrity: sha512-Fs4dNYcsdpYSAfVxhnl1L5zTksjvOJxtC5hzMNl+1t9B8hTJTdKDyZ5ju7ztgPy+ft9tBFXoOlDNiOT9WUXZlA==}
 
-  workerpool@9.3.3:
-    resolution: {integrity: sha512-slxCaKbYjEdFT/o2rH9xS1hf4uRDch1w7Uo+apxhZ+sf/1d9e0ZVkn42kPNGP2dgjIx6YFvSevj0zHvbWe2jdw==}
+  workerpool@9.3.4:
+    resolution: {integrity: sha512-TmPRQYYSAnnDiEB0P/Ytip7bFGvqnSU6I2BcuSw7Hx+JSg/DsUi5ebYfc8GYaSdpuvOcEs6dXxPurOYpe9QFwg==}
 
   wrap-ansi@6.2.0:
     resolution: {integrity: sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==}
@@ -15405,7 +15405,7 @@ snapshots:
 
   workerpool@6.5.1: {}
 
-  workerpool@9.3.3: {}
+  workerpool@9.3.4: {}
 
   wrap-ansi@6.2.0:
     dependencies:
