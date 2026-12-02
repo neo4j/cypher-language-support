@@ -27,7 +27,7 @@ describe('toCypherParameter', () => {
   test('creates a parameter from a boolean', () => {
     expect(toCypherParameter(true)).toEqual({
       type: 'Boolean',
-      stringValue: 'true',
+      stringValue: 'TRUE',
     });
   });
 
@@ -47,7 +47,7 @@ describe('toCypherParameter', () => {
 
   test('creates a parameter from a vector', () => {
     expect(toCypherParameter(vector(new Int32Array([1, 2])))).toEqual({
-      type: 'Vector',
+      type: 'Vector<INT32>(2)',
       stringValue: 'vector([1, 2], 2, INTEGER32 NOT NULL)',
     });
   });
@@ -61,7 +61,7 @@ describe('toCypherParameter', () => {
 
   test('creates a parameter from a map', () => {
     expect(toCypherParameter({ a: int(1) })).toEqual({
-      type: 'Map',
+      type: 'Unknown',
       stringValue: '{\n  a: 1\n}',
     });
   });

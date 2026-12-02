@@ -103,6 +103,73 @@ describe('Can complete user names', () => {
     });
   });
 
+  test('Correctly completes parameters but not existing user names in RENAME USER target after a comment', () => {
+    const query = 'RENAME USER user TO /* new name */ ';
+
+    testCompletions({
+      query,
+      dbSchema,
+      expected: [{ label: '$stringParam', kind: CompletionItemKind.Variable }],
+      excluded: [
+        { label: '$intParam', kind: CompletionItemKind.Variable },
+        { label: '$mapParam', kind: CompletionItemKind.Variable },
+        { label: 'foo', kind: CompletionItemKind.Value },
+        { label: 'bar', kind: CompletionItemKind.Value },
+      ],
+    });
+  });
+
+  test('Correctly completes parameters but not existing user names in RENAME USER target after a single-line comment', () => {
+    const query = `RENAME USER user TO // new name
+`;
+
+    testCompletions({
+      query,
+      dbSchema,
+      expected: [{ label: '$stringParam', kind: CompletionItemKind.Variable }],
+      excluded: [
+        { label: '$intParam', kind: CompletionItemKind.Variable },
+        { label: '$mapParam', kind: CompletionItemKind.Variable },
+        { label: 'foo', kind: CompletionItemKind.Value },
+        { label: 'bar', kind: CompletionItemKind.Value },
+      ],
+    });
+  });
+
+  test('Does not completes parameters inside a single-line comment', () => {
+    const query = `RENAME USER user TO // new name `;
+
+    testCompletions({
+      query,
+      dbSchema,
+      expected: [],
+      excluded: [
+        { label: '$stringParam', kind: CompletionItemKind.Variable },
+        { label: '$intParam', kind: CompletionItemKind.Variable },
+        { label: '$mapParam', kind: CompletionItemKind.Variable },
+        { label: 'foo', kind: CompletionItemKind.Value },
+        { label: 'bar', kind: CompletionItemKind.Value },
+      ],
+    });
+  });
+
+  test('Does not completes parameters inside unfinished multiline comment', () => {
+    const query = `RENAME USER user TO /* new name `;
+
+    testCompletions({
+      query,
+      dbSchema,
+      expected: [],
+      excluded: [
+        { label: '$stringParam', kind: CompletionItemKind.Variable },
+        { label: '$intParam', kind: CompletionItemKind.Variable },
+        { label: '$mapParam', kind: CompletionItemKind.Variable },
+        { label: 'foo', kind: CompletionItemKind.Value },
+        { label: 'bar', kind: CompletionItemKind.Value },
+      ],
+    });
+  });
+
   test('Correctly completes parameters and existing user names in SHOW USER PRIVILEGES', () => {
     const cases = ['SHOW USER ', 'SHOW USER user, '];
 

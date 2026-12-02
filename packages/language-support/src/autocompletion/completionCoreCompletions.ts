@@ -16,7 +16,7 @@ import {
 } from '../generated-parser/CypherCmdParser.js';
 import {
   findParent,
-  findPreviousNonSpace,
+  findPreviousQueryToken,
   getMethodName,
   resolveCypherVersion,
   rulesDefiningVariables,
@@ -346,9 +346,9 @@ enum ExpectedParameterType {
  * functionInvocation instead, since vector_distance is also a valid function name.
  */
 function isVectorFunctionArgument(tokens: Token[], startTokenIndex: number) {
-  const previous = findPreviousNonSpace(tokens, startTokenIndex);
+  const previous = findPreviousQueryToken(tokens, startTokenIndex);
   if (previous?.type === CypherLexer.LPAREN) {
-    const functionName = findPreviousNonSpace(tokens, previous.tokenIndex);
+    const functionName = findPreviousQueryToken(tokens, previous.tokenIndex);
     return (
       functionName?.type === CypherLexer.VECTOR_DISTANCE ||
       functionName?.type === CypherLexer.VECTOR_NORM
@@ -379,7 +379,7 @@ function isVectorFunctionArgument(tokens: Token[], startTokenIndex: number) {
       depth++;
     } else if (opening.includes(type)) {
       if (depth === 0) {
-        const functionName = findPreviousNonSpace(tokens, i);
+        const functionName = findPreviousQueryToken(tokens, i);
         return (
           type === CypherLexer.LPAREN &&
           commas === 0 &&
@@ -463,7 +463,8 @@ const isExpectedParameterType = (
 ) =>
   expectedType === ExpectedParameterType.Any ||
   type === undefined ||
-  type === expectedTypeNames[expectedType];
+  type === expectedTypeNames[expectedType] ||
+  (expectedTypeNames[expectedType] === 'Vector' && type.startsWith('Vector'));
 
 function couldBeNodeOrRel(
   variablePosition: number,
@@ -1158,11 +1159,11 @@ function completeSymbolicName({
     CypherParser.RULE_createRole,
   ];
 
-  const previousNonSpace = findPreviousNonSpace(
+  const previousQueryToken = findPreviousQueryToken(
     parsingResult.tokens,
     candidateRule.startTokenIndex,
   );
-  const afterToToken = previousNonSpace?.type === CypherParser.TO;
+  const afterToToken = previousQueryToken?.type === CypherParser.TO;
   const ruleList = candidateRule.ruleList;
 
   // avoid suggesting existing user names or role names when creating a new one

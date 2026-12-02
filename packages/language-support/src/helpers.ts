@@ -1,4 +1,5 @@
-import type { ParserRuleContext, ParseTree, Token } from 'antlr4ng';
+import type { ParserRuleContext, ParseTree } from 'antlr4ng';
+import { Token } from 'antlr4ng';
 import type { DbSchema } from './dbSchema.js';
 import type {
   FunctionNameContext,
@@ -114,7 +115,7 @@ export function findCaret(
         return result;
       }
 
-      if (token.channel === 0) {
+      if (token.channel === Token.DEFAULT_CHANNEL) {
         result = { statement, token };
       }
     }
@@ -123,15 +124,47 @@ export function findCaret(
   return result;
 }
 
-export function findPreviousNonSpace(
+/**
+ * Whether the caret is inside a comment. A single-line comment still contains
+ * the caret right after its last character, since typing there extends it,
+ * while a multi-line comment ends at its closing star-slash.
+ */
+export function isCaretInComment(
+  parsingResult: ParsingResult,
+  caretPosition: number,
+): boolean {
+  for (const statement of parsingResult.statementsParsing) {
+    for (const token of statement.tokens) {
+      if (token.start >= caretPosition) {
+        return false;
+      }
+
+      if (
+        (token.type === CypherParser.SINGLE_LINE_COMMENT &&
+          caretPosition <= token.stop + 1) ||
+        (token.type === CypherParser.MULTI_LINE_COMMENT &&
+          caretPosition <= token.stop)
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Finds the closest token before the given index that the parser sees,
+ * skipping tokens on the hidden channel (whitespace and comments).
+ */
+export function findPreviousQueryToken(
   tokens: Token[],
   index: number,
 ): Token | undefined {
-  let i = index;
-  while (i > 0) {
-    const token = tokens[--i];
+  for (let i = index - 1; i >= 0; i--) {
+    const token = tokens[i];
 
-    if (token && token.type !== CypherParser.SPACE) {
+    if (token?.channel === Token.DEFAULT_CHANNEL) {
       return token;
     }
   }

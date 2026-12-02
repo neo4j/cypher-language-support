@@ -490,7 +490,10 @@ describe('Filters parameter completions on the expected type', () => {
       intParam: { type: 'Integer', stringValue: '1337' },
       floatParam: { type: 'Float', stringValue: '13.37' },
       mapParam: { type: 'Map', stringValue: '{a: 1}' },
-      vectorParam: { type: 'Vector', stringValue: 'vector([1, 2], 2, INT32)' },
+      vectorParam: {
+        type: 'Vector<INT32>(2)',
+        stringValue: 'vector([1, 2], 2, INT32)',
+      },
       dateParam: { type: 'Date', stringValue: '2026-11-27' },
       untypedParam: {},
     },
@@ -585,6 +588,52 @@ describe('Filters parameter completions on the expected type', () => {
 
   test('Suggests only vector parameters for the first argument of vector_norm', () => {
     expect(parameterLabels('RETURN vector_norm($')).toEqual([
+      '$untypedParam',
+      '$vectorParam',
+    ]);
+  });
+
+  test('Vector parameter completion works fine with comments', () => {
+    const query = `RETURN vector_distance( //distance between closest points
+$`;
+    expect(parameterLabels(query)).toEqual(['$untypedParam', '$vectorParam']);
+  });
+
+  test('Suggests only vector parameters for the first argument of vector_norm after a multi-line comment', () => {
+    expect(parameterLabels('RETURN vector_norm(/* the vector */ $')).toEqual([
+      '$untypedParam',
+      '$vectorParam',
+    ]);
+  });
+
+  test('Suggests only vector parameters for the second argument of vector_distance after a comment', () => {
+    expect(
+      parameterLabels('RETURN vector_distance($vectorParam, /* other */ $'),
+    ).toEqual(['$untypedParam', '$vectorParam']);
+  });
+
+  test('Suggests only vector parameters for the first argument of vector_distance with a comment before the parenthesis', () => {
+    expect(parameterLabels('RETURN vector_distance /* comment */ ($')).toEqual([
+      '$untypedParam',
+      '$vectorParam',
+    ]);
+  });
+
+  test('Suggests only vector parameters for the second argument of vector_distance with a comment before the parenthesis', () => {
+    expect(
+      parameterLabels('RETURN vector_distance /* comment */ ($vectorParam, $'),
+    ).toEqual(['$untypedParam', '$vectorParam']);
+  });
+
+  test('Suggests all parameters for the third argument of vector_distance after a comment', () => {
+    expect(
+      parameterLabels('RETURN vector_distance($a, $b, /* metric */ $'),
+    ).toEqual([
+      '$dateParam',
+      '$floatParam',
+      '$intParam',
+      '$mapParam',
+      '$stringParam',
       '$untypedParam',
       '$vectorParam',
     ]);
