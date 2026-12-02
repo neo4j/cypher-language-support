@@ -13,6 +13,7 @@ export type {
   CypherDataTypeName,
   CypherParameter,
   CypherPropertyName,
+  VectorType,
   DbSchema,
   ScopedRegistry,
   Registry,

@@ -32,6 +32,8 @@ import { ResultTransformer } from 'neo4j-driver';
 import type { Session } from 'neo4j-driver';
 import type { Time } from 'neo4j-driver';
 import { types } from 'neo4j-driver';
+import type { UnsupportedType } from 'neo4j-driver';
+import type { UUID } from 'neo4j-driver';
 import type { Vector } from 'neo4j-driver';
 
 // @public (undocumented)
@@ -52,7 +54,7 @@ export type ConnnectionResult = {
 };
 
 // @public
-export type CypherBasicPropertyType = null | boolean | number | string | Integer | bigint | Int8Array | CypherTemporalType | Point | Vector<BigInt64Array | Float32Array | Float64Array | Int8Array | Int16Array | Int32Array>;
+export type CypherBasicPropertyType = null | boolean | number | string | Integer | bigint | Int8Array | CypherTemporalType | Point | Vector<Float32Array | Float64Array | Int8Array | Int16Array | Int32Array | BigInt64Array> | UnsupportedType | UUID;
 
 // @public (undocumented)
 export const cypherDataToCypherCSVString: (map: CypherDataType | undefined, stringStyle: StringStyle) => string;
@@ -265,7 +267,7 @@ export type NumberOrInteger = number | Integer | bigint;
 export type Properties = RecordShape<string, CypherProperty>;
 
 // @public (undocumented)
-export function propertyToString(property: CypherProperty, quoteStrings?: boolean, localeFormattedDates?: boolean): string;
+export function propertyToString(property: CypherProperty | CypherProperty[], quoteStrings?: boolean, localeFormattedDates?: boolean): string;
 
 // @public (undocumented)
 export type QueryResultWithLimit = QueryResult & {
@@ -312,6 +314,9 @@ export type StringStyle = 'json' | CypherStringStyle;
 
 // @public
 export function toCypherParameter(value: CypherDataType): CypherParameter;
+
+// @public (undocumented)
+export const unsupportedTypeToString: (value: UnsupportedType) => string;
 
 // (No @packageDocumentation comment for this package)
 

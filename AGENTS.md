@@ -20,6 +20,7 @@ pnpm test:e2e         # all end-to-end tests; see the testing notes below
 pnpm lint             # oxlint (not eslint); pnpm lint-fix to autofix 
 pnpm format           # oxfmt (not prettier); pnpm format:check to verify without autofix
 pnpm build-vscode     # build only the VS Code extension and its dependencies
+pnpm gen-api-reports  # rebuild and rewrite the API Extractor reports of every published package
 ```
 
 Run a single Vitest file or test by name from the repository root:

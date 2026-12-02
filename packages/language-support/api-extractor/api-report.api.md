@@ -135,8 +135,8 @@ export interface CypherParameter {
     type?: CypherDataTypeName;
 }
 
-// @public
-export type CypherPropertyName = 'Float' | 'null' | 'String' | 'Bigint' | 'Boolean' | `List${string}` | 'LocalTime' | 'Time' | 'Date' | 'LocalDateTime' | 'DateTime' | 'Integer' | 'Duration' | 'Point' | 'ByteArray' | 'Vector' | 'Unknown';
+// @public (undocumented)
+export type CypherPropertyName = 'Float' | 'null' | 'String' | 'Bigint' | 'Boolean' | `List${string}` | 'LocalTime' | 'Time' | 'Date' | 'LocalDateTime' | 'DateTime' | 'Integer' | 'Duration' | 'Point' | 'ByteArray' | `Vector<${VectorType}>${string}` | 'Unknown';
 
 // @public (undocumented)
 export enum CypherTokenType {
@@ -595,6 +595,9 @@ export interface TokenPosition {
 
 // @public (undocumented)
 export function toSignatureInformation(curr: Neo4jFunction | Neo4jProcedure): SignatureInformation;
+
+// @public (undocumented)
+export type VectorType = 'INT8' | 'INT16' | 'INT32' | 'INT64' | 'FLOAT32' | 'FLOAT64';
 
 // (No @packageDocumentation comment for this package)
 
