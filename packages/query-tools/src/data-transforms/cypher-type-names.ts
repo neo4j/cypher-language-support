@@ -138,7 +138,6 @@ export function getCypherTypeName(val?: CypherDataType): CypherDataTypeName {
   // other types, including ones newer than this code, are class instances
   if (
     typeof val === 'object' &&
-    val !== null &&
     Object.getPrototypeOf(val) === Object.prototype
   ) {
     return 'Map';
