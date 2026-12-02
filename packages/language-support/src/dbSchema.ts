@@ -8,7 +8,15 @@ import type {
 export type Registry<T> = Record<string, T>;
 export type ScopedRegistry<T> = Partial<Record<CypherVersion, Registry<T>>>;
 
-/** Display name of the Cypher type of a property value */
+// Cypher types copied from `cypher-type-names.ts` in Neo4j's upx repo
+export type VectorType =
+  | 'INT8'
+  | 'INT16'
+  | 'INT32'
+  | 'INT64'
+  | 'FLOAT32'
+  | 'FLOAT64';
+
 export type CypherPropertyName =
   | 'Float'
   | 'null'
@@ -25,7 +33,7 @@ export type CypherPropertyName =
   | 'Duration'
   | 'Point'
   | 'ByteArray'
-  | 'Vector'
+  | `Vector<${VectorType}>${string}`
   | 'Unknown';
 
 /** Display name of the Cypher type of any value */

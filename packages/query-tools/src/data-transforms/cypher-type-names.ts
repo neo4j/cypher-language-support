@@ -30,6 +30,8 @@ import { cypherDataToString } from './record-to-string.js';
 
 export type { CypherDataTypeName, CypherPropertyName };
 
+// Logic for Cypher types primarily copied from `cypher-type-names.ts` in Neo4j's upx repo
+
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const getPropertyTypeDisplayName = (
@@ -105,7 +107,8 @@ export const getPropertyTypeDisplayName = (
   }
 
   if (isVector(val)) {
-    return 'Vector';
+    // checked with the drivers team, .asTypedArray() is free
+    return `Vector<${val.getType()}>(${val.asTypedArray().length})`;
   }
 
   return 'Unknown';
@@ -131,11 +134,10 @@ export function getCypherTypeName(val?: CypherDataType): CypherDataTypeName {
     return 'Path';
   }
 
-  if (isVector(val)) {
-    return 'Vector';
-  }
+  // We should have only maps left, but if neo4j adds a new type that's no longer true.
+  // So we'll just return unknown for maps
 
-  return 'Map';
+  return 'Unknown';
 }
 
 /**
