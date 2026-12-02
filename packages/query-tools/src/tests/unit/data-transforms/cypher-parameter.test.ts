@@ -1,6 +1,7 @@
 import { Date, int, vector } from 'neo4j-driver';
 import { describe, expect, test } from 'vitest';
 import { toCypherParameter } from '../../../data-transforms/cypher-type-names.js';
+import type { CypherDataType } from '../../../types/cypher-data-types.js';
 
 describe('toCypherParameter', () => {
   test('creates a parameter from a string', () => {
@@ -61,8 +62,16 @@ describe('toCypherParameter', () => {
 
   test('creates a parameter from a map', () => {
     expect(toCypherParameter({ a: int(1) })).toEqual({
-      type: 'Unknown',
+      type: 'Map',
       stringValue: '{\n  a: 1\n}',
     });
+  });
+
+  test('creates a parameter of unknown type from a value of an unrecognized class', () => {
+    class NewDriverType {}
+
+    expect(
+      toCypherParameter(new NewDriverType() as CypherDataType).type,
+    ).toEqual('Unknown');
   });
 });

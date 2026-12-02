@@ -134,8 +134,15 @@ export function getCypherTypeName(val?: CypherDataType): CypherDataTypeName {
     return 'Path';
   }
 
-  // We should have only maps left, but if neo4j adds a new type that's no longer true.
-  // So we'll just return unknown for maps
+  // Cypher maps come back from the driver as plain objects, while
+  // other types, including ones newer than this code, are class instances
+  if (
+    typeof val === 'object' &&
+    val !== null &&
+    Object.getPrototypeOf(val) === Object.prototype
+  ) {
+    return 'Map';
+  }
 
   return 'Unknown';
 }
