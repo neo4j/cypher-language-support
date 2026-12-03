@@ -2,7 +2,7 @@ import {
   CompletionItemKind,
   CompletionItemTag,
 } from 'vscode-languageserver-types';
-import type { DbSchema } from '../dbSchema.js';
+import type { CypherParameter, DbSchema } from '../dbSchema.js';
 import { CypherCmdLexer as CypherLexer } from '../generated-parser/CypherCmdLexer.js';
 import {
   CypherCmdParser as CypherParser,
@@ -16,8 +16,9 @@ import {
 } from '../generated-parser/CypherCmdParser.js';
 import {
   findParent,
-  findPreviousNonSpace,
+  findPreviousQueryToken,
   getMethodName,
+  getRegistryEntry,
   resolveCypherVersion,
   rulesDefiningVariables,
 } from '../helpers.js';
@@ -75,9 +76,10 @@ const procedureReturnCompletions = (
   cypherVersion: CypherVersion,
 ): CompletionItem[] => {
   return (
-    dbSchema.procedures?.[cypherVersion]?.[
-      procedureName
-    ]?.returnDescription?.map((x) => {
+    getRegistryEntry(
+      dbSchema.procedures?.[cypherVersion],
+      procedureName,
+    )?.returnDescription?.map((x) => {
       return { label: x.name, kind: CompletionItemKind.Variable };
     }) ?? []
   );
@@ -288,10 +290,7 @@ const parameterCompletions = (
   expectedType: ExpectedParameterType,
 ): CompletionItem[] =>
   Object.entries(dbInfo.parameters ?? {})
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    .filter(([_, paramType]) =>
-      isExpectedParameterType(expectedType, paramType),
-    )
+    .filter(([, param]) => isExpectedParameterType(expectedType, param))
     .map(([paramName]) => {
       const backtickedName = backtickIfNeeded(paramName, 'param');
       let maybeInsertText = backtickedName
@@ -337,6 +336,7 @@ const propertyKeyCompletions = (dbInfo: DbSchema): CompletionItem[] =>
 enum ExpectedParameterType {
   String = 'STRING',
   Map = 'MAP',
+  Integer = 'INTEGER',
   Any = 'ANY',
 }
 
@@ -371,25 +371,36 @@ const inferExpectedParameterTypeFromContext = (context: ICandidateRule) => {
     )
   ) {
     return ExpectedParameterType.Map;
-  } else {
-    return ExpectedParameterType.Any;
+  } else if (
+    parentRule !== undefined &&
+    [
+      CypherParser.RULE_uIntOrIntParameter,
+      CypherParser.RULE_nonNegativeIntegerSpecification,
+    ].includes(parentRule)
+  ) {
+    return ExpectedParameterType.Integer;
   }
+
+  return ExpectedParameterType.Any;
 };
 
+const expectedTypeNames: Record<
+  Exclude<ExpectedParameterType, ExpectedParameterType.Any>,
+  string
+> = {
+  [ExpectedParameterType.String]: 'String',
+  [ExpectedParameterType.Map]: 'Map',
+  [ExpectedParameterType.Integer]: 'Integer',
+};
+
+// Parameters without a type could be of the expected type, so they're kept
 const isExpectedParameterType = (
   expectedType: ExpectedParameterType,
-  value: unknown,
-) => {
-  const typeName = typeof value;
-  switch (expectedType) {
-    case ExpectedParameterType.String:
-      return typeName === 'string';
-    case ExpectedParameterType.Map:
-      return typeName === 'object';
-    case ExpectedParameterType.Any:
-      return true;
-  }
-};
+  { type }: CypherParameter,
+) =>
+  expectedType === ExpectedParameterType.Any ||
+  type === undefined ||
+  type === expectedTypeNames[expectedType];
 
 function couldBeNodeOrRel(
   variablePosition: number,
@@ -1084,11 +1095,11 @@ function completeSymbolicName({
     CypherParser.RULE_createRole,
   ];
 
-  const previousNonSpace = findPreviousNonSpace(
+  const previousQueryToken = findPreviousQueryToken(
     parsingResult.tokens,
     candidateRule.startTokenIndex,
   );
-  const afterToToken = previousNonSpace?.type === CypherParser.TO;
+  const afterToToken = previousQueryToken?.type === CypherParser.TO;
   const ruleList = candidateRule.ruleList;
 
   // avoid suggesting existing user names or role names when creating a new one

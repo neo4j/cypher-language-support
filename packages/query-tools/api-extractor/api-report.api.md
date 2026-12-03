@@ -5,6 +5,9 @@
 ```ts
 
 import type { Config } from 'neo4j-driver';
+import type { CypherDataTypeName } from '@neo4j-cypher/language-support';
+import type { CypherParameter } from '@neo4j-cypher/language-support';
+import type { CypherPropertyName } from '@neo4j-cypher/language-support';
 import type { CypherVersion } from '@neo4j-cypher/language-support';
 import type { Date as Date_2 } from 'neo4j-driver';
 import type { DateTime } from 'neo4j-driver';
@@ -29,6 +32,8 @@ import { ResultTransformer } from 'neo4j-driver';
 import type { Session } from 'neo4j-driver';
 import type { Time } from 'neo4j-driver';
 import { types } from 'neo4j-driver';
+import type { UnsupportedType } from 'neo4j-driver';
+import type { UUID } from 'neo4j-driver';
 import type { Vector } from 'neo4j-driver';
 
 // @public (undocumented)
@@ -49,7 +54,7 @@ export type ConnnectionResult = {
 };
 
 // @public
-export type CypherBasicPropertyType = null | boolean | number | string | Integer | bigint | Int8Array | CypherTemporalType | Point | Vector<BigInt64Array | Float32Array | Float64Array | Int8Array | Int16Array | Int32Array>;
+export type CypherBasicPropertyType = null | boolean | number | string | Integer | bigint | Int8Array | CypherTemporalType | Point | Vector<Float32Array | Float64Array | Int8Array | Int16Array | Int32Array | BigInt64Array> | UnsupportedType | UUID;
 
 // @public (undocumented)
 export const cypherDataToCypherCSVString: (map: CypherDataType | undefined, stringStyle: StringStyle) => string;
@@ -60,8 +65,7 @@ export const cypherDataToString: (map: CypherDataType | undefined, stringStyle?:
 // @public (undocumented)
 export type CypherDataType = CypherBasicPropertyType | CypherStructuralType | CypherMap | CypherList;
 
-// @public (undocumented)
-export type CypherDataTypeName = CypherPropertyName | 'Node' | 'Relationship' | 'Path' | 'Map' | 'Vector';
+export { CypherDataTypeName }
 
 // @public (undocumented)
 export type CypherList = (CypherBasicPropertyType | CypherStructuralType | CypherMap | CypherList)[];
@@ -75,8 +79,7 @@ export interface CypherMap {
 // @public (undocumented)
 export type CypherProperty = CypherBasicPropertyType | CypherBasicPropertyType[];
 
-// @public (undocumented)
-export type CypherPropertyName = 'Float' | 'null' | 'String' | 'Bigint' | 'Boolean' | `List${string}` | 'LocalTime' | 'Time' | 'Date' | 'LocalDateTime' | 'DateTime' | 'Integer' | 'Duration' | 'Point' | 'ByteArray' | 'Vector' | 'Unknown';
+export { CypherPropertyName }
 
 // @public (undocumented)
 export type CypherStringStyle = 'cypher' | 'cypher-with-ids';
@@ -251,7 +254,7 @@ export class Neo4jSchemaPoller {
         appName: string;
     }, database?: string): Promise<ConnnectionResult>;
     // (undocumented)
-    setParameters(parameters: Record<string, unknown>): void;
+    setParameters(parameters: Record<string, CypherParameter>): void;
 }
 
 // @public (undocumented)
@@ -264,7 +267,7 @@ export type NumberOrInteger = number | Integer | bigint;
 export type Properties = RecordShape<string, CypherProperty>;
 
 // @public (undocumented)
-export function propertyToString(property: CypherProperty, quoteStrings?: boolean, localeFormattedDates?: boolean): string;
+export function propertyToString(property: CypherProperty | CypherProperty[], quoteStrings?: boolean, localeFormattedDates?: boolean): string;
 
 // @public (undocumented)
 export type QueryResultWithLimit = QueryResult & {
@@ -308,6 +311,12 @@ export const spacialFormat: (p: Point) => string;
 
 // @public (undocumented)
 export type StringStyle = 'json' | CypherStringStyle;
+
+// @public
+export function toCypherParameter(value: CypherDataType): CypherParameter;
+
+// @public (undocumented)
+export const unsupportedTypeToString: (value: UnsupportedType) => string;
 
 // (No @packageDocumentation comment for this package)
 

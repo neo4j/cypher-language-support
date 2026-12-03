@@ -6,11 +6,9 @@ describe('Can complete user names', () => {
   const dbSchema: DbSchema = {
     userNames: ['foo', 'bar'],
     parameters: {
-      stringParam: 'something',
-      intParam: 1337,
-      mapParam: {
-        property: 'value',
-      },
+      stringParam: { type: 'String' },
+      intParam: { type: 'Integer' },
+      mapParam: { type: 'Map' },
     },
   };
 
@@ -97,6 +95,73 @@ describe('Can complete user names', () => {
       expected: [{ label: '$stringParam', kind: CompletionItemKind.Variable }],
       // do not suggest non-string parameters or existing user names
       excluded: [
+        { label: '$intParam', kind: CompletionItemKind.Variable },
+        { label: '$mapParam', kind: CompletionItemKind.Variable },
+        { label: 'foo', kind: CompletionItemKind.Value },
+        { label: 'bar', kind: CompletionItemKind.Value },
+      ],
+    });
+  });
+
+  test('Correctly completes parameters but not existing user names in RENAME USER target after a comment', () => {
+    const query = 'RENAME USER user TO /* new name */ ';
+
+    testCompletions({
+      query,
+      dbSchema,
+      expected: [{ label: '$stringParam', kind: CompletionItemKind.Variable }],
+      excluded: [
+        { label: '$intParam', kind: CompletionItemKind.Variable },
+        { label: '$mapParam', kind: CompletionItemKind.Variable },
+        { label: 'foo', kind: CompletionItemKind.Value },
+        { label: 'bar', kind: CompletionItemKind.Value },
+      ],
+    });
+  });
+
+  test('Correctly completes parameters but not existing user names in RENAME USER target after a single-line comment', () => {
+    const query = `RENAME USER user TO // new name
+`;
+
+    testCompletions({
+      query,
+      dbSchema,
+      expected: [{ label: '$stringParam', kind: CompletionItemKind.Variable }],
+      excluded: [
+        { label: '$intParam', kind: CompletionItemKind.Variable },
+        { label: '$mapParam', kind: CompletionItemKind.Variable },
+        { label: 'foo', kind: CompletionItemKind.Value },
+        { label: 'bar', kind: CompletionItemKind.Value },
+      ],
+    });
+  });
+
+  test('Does not completes parameters inside a single-line comment', () => {
+    const query = `RENAME USER user TO // new name `;
+
+    testCompletions({
+      query,
+      dbSchema,
+      expected: [],
+      excluded: [
+        { label: '$stringParam', kind: CompletionItemKind.Variable },
+        { label: '$intParam', kind: CompletionItemKind.Variable },
+        { label: '$mapParam', kind: CompletionItemKind.Variable },
+        { label: 'foo', kind: CompletionItemKind.Value },
+        { label: 'bar', kind: CompletionItemKind.Value },
+      ],
+    });
+  });
+
+  test('Does not completes parameters inside unfinished multiline comment', () => {
+    const query = `RENAME USER user TO /* new name `;
+
+    testCompletions({
+      query,
+      dbSchema,
+      expected: [],
+      excluded: [
+        { label: '$stringParam', kind: CompletionItemKind.Variable },
         { label: '$intParam', kind: CompletionItemKind.Variable },
         { label: '$mapParam', kind: CompletionItemKind.Variable },
         { label: 'foo', kind: CompletionItemKind.Value },

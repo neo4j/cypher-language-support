@@ -198,4 +198,15 @@ describe('Procedure hover', () => {
 
     expect(hoverInfo).toBeUndefined();
   });
+
+  test('provides no hover info for unknown procedures named like inherited object properties', () => {
+    const query = 'CALL constructor()';
+
+    const hoverInfo = languageService.hoverInfo(query, {
+      caretPosition: query.indexOf('constructor') + 1,
+      dbSchema,
+    });
+
+    expect(hoverInfo).toBeUndefined();
+  });
 });

@@ -14,6 +14,11 @@ import {
 } from 'neo4j-driver';
 
 import type {
+  CypherDataTypeName,
+  CypherParameter,
+  CypherPropertyName,
+} from '@neo4j-cypher/language-support';
+import type {
   CypherDataType,
   CypherProperty,
 } from '../types/cypher-data-types.js';
@@ -21,25 +26,11 @@ import {
   isCypherBasicPropertyType,
   isInt8Array,
 } from '../types/cypher-data-types.js';
+import { cypherDataToString } from './record-to-string.js';
 
-export type CypherPropertyName =
-  | 'Float'
-  | 'null'
-  | 'String'
-  | 'Bigint'
-  | 'Boolean'
-  | `List${string}`
-  | 'LocalTime'
-  | 'Time'
-  | 'Date'
-  | 'LocalDateTime'
-  | 'DateTime'
-  | 'Integer'
-  | 'Duration'
-  | 'Point'
-  | 'ByteArray'
-  | 'Vector'
-  | 'Unknown';
+export type { CypherDataTypeName, CypherPropertyName };
+
+// Logic for Cypher types primarily copied from `cypher-type-names.ts` in Neo4j's upx repo
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -116,19 +107,13 @@ export const getPropertyTypeDisplayName = (
   }
 
   if (isVector(val)) {
-    return 'Vector';
+    // checked with the drivers team, .asTypedArray() is free
+    return `Vector<${val.getType()}>(${val.asTypedArray().length})`;
   }
 
   return 'Unknown';
 };
 
-export type CypherDataTypeName =
-  | CypherPropertyName
-  | 'Node'
-  | 'Relationship'
-  | 'Path'
-  | 'Map'
-  | 'Vector';
 export function getCypherTypeName(val?: CypherDataType): CypherDataTypeName {
   if (Array.isArray(val)) {
     return 'List';
@@ -149,9 +134,25 @@ export function getCypherTypeName(val?: CypherDataType): CypherDataTypeName {
     return 'Path';
   }
 
-  if (isVector(val)) {
-    return 'Vector';
+  // Cypher maps come back from the driver as plain objects, while
+  // other types, including ones newer than this code, are class instances
+  if (
+    typeof val === 'object' &&
+    Object.getPrototypeOf(val) === Object.prototype
+  ) {
+    return 'Map';
   }
 
-  return 'Map';
+  return 'Unknown';
+}
+
+/**
+ * Creates a parameter for `DbSchema.parameters` from a value returned by the
+ * neo4j driver, e.g. from evaluating `RETURN <expression>`
+ */
+export function toCypherParameter(value: CypherDataType): CypherParameter {
+  return {
+    type: getCypherTypeName(value),
+    stringValue: cypherDataToString(value),
+  };
 }

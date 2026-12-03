@@ -207,4 +207,15 @@ describe('Function hover', () => {
 
     expect(hoverInfo).toBeUndefined();
   });
+
+  test('provides no hover info for unknown functions named like inherited object properties', () => {
+    const query = 'RETURN constructor()';
+
+    const hoverInfo = languageService.hoverInfo(query, {
+      caretPosition: query.indexOf('constructor') + 1,
+      dbSchema,
+    });
+
+    expect(hoverInfo).toBeUndefined();
+  });
 });

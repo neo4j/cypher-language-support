@@ -1,4 +1,5 @@
 import { CompletionItemKind } from 'vscode-languageserver-types';
+import { autocomplete } from '../../../autocompletion/autocompletion.js';
 import {
   testCompletions,
   testCompletionsExactly,
@@ -195,6 +196,48 @@ describe('Misc auto-completion', () => {
         { label: 'A', kind: CompletionItemKind.TypeParameter },
         { label: 'B', kind: CompletionItemKind.TypeParameter },
       ],
+    });
+  });
+});
+
+describe('Comments in auto-completion', () => {
+  test('Does not complete keywords inside a single-line comment', () => {
+    testCompletionsExactly({ query: 'MATCH (n) // RET', expected: [] });
+  });
+
+  test('Does not complete labels inside a single-line comment', () => {
+    testCompletionsExactly({
+      query: 'MATCH (n:// ',
+      dbSchema: { labels: ['Person'] },
+      expected: [],
+    });
+  });
+
+  // The language service cuts the query at the caret, turning this into an
+  // unclosed comment, so this calls autocomplete directly to keep the comment
+  test('Does not complete keywords inside a multi-line comment', () => {
+    const query = 'MATCH (n) /* RET */ RETURN n';
+
+    expect(
+      autocomplete(query, {}, { caretPosition: query.indexOf('RET */') + 3 }),
+    ).toEqual([]);
+  });
+
+  test('Completes keywords on the line after a single-line comment', () => {
+    const query = `MATCH (n) // find all nodes
+`;
+
+    testCompletions({
+      query,
+      expected: [{ label: 'RETURN', kind: CompletionItemKind.Keyword }],
+    });
+  });
+
+  test('Completes labels right after a multi-line comment', () => {
+    testCompletions({
+      query: 'MATCH (n:/* the label */',
+      dbSchema: { labels: ['Person'] },
+      expected: [{ label: 'Person', kind: CompletionItemKind.TypeParameter }],
     });
   });
 });
