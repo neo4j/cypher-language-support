@@ -313,4 +313,14 @@ describe('Variable hover', () => {
 
     expect(hoverInfo).toEqual(undefined);
   });
+
+  test('Provides no parameter hover info for undeclared parameters named like inherited object properties', () => {
+    const query = 'RETURN $constructor';
+    const hoverInfo = languageService.hoverInfo(query, {
+      caretPosition: 'RETURN $con'.length,
+      dbSchema,
+    });
+
+    expect(hoverInfo).toEqual(undefined);
+  });
 });

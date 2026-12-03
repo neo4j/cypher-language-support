@@ -28,6 +28,7 @@ import { CypherCmdParserListener } from './generated-parser/CypherCmdParserListe
 import {
   contextContainsToken,
   findCaret,
+  getRegistryEntry,
   isDefined,
   resolveCypherVersion,
 } from './helpers.js';
@@ -520,7 +521,7 @@ export function getMethodSignature({
 
       return {
         parsedMethod,
-        schemaMethod: schemaMethods[methodName],
+        schemaMethod: getRegistryEntry(schemaMethods, methodName),
       };
     }
   }

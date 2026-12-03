@@ -1,6 +1,6 @@
 import type { ParserRuleContext, ParseTree } from 'antlr4ng';
 import { Token } from 'antlr4ng';
-import type { DbSchema } from './dbSchema.js';
+import type { DbSchema, Registry } from './dbSchema.js';
 import type {
   FunctionNameContext,
   ProcedureNameContext,
@@ -101,6 +101,20 @@ export function inRelationshipType(stopNode: ParserRuleContext) {
   );
 
   return relPattern instanceof RelationshipPatternContext;
+}
+
+/**
+ * Looks up a name from the query in one of the schema's registries. Indexing
+ * the registry directly would also find what every object inherits, so
+ * `$constructor` or `toString()` would look declared.
+ */
+export function getRegistryEntry<T>(
+  registry: Registry<T> | undefined,
+  name: string,
+): T | undefined {
+  return registry !== undefined && Object.hasOwn(registry, name)
+    ? registry[name]
+    : undefined;
 }
 
 export function findCaret(

@@ -1,4 +1,5 @@
 import type { ParsedFunction } from '../../../cypherLanguageService/parsingTypes.js';
+import { getRegistryEntry } from '../../../helpers.js';
 import type { Neo4jFunction } from '../../../types.js';
 
 export function functionExists(
@@ -9,7 +10,7 @@ export function functionExists(
     return false;
   }
   const functionExistsWithExactName = Boolean(
-    functionsSchema[functionCandidate.name],
+    getRegistryEntry(functionsSchema, functionCandidate.name),
   );
   const lowerCaseFunctionName = functionCandidate.name.toLowerCase();
   const caseInsensitiveBuiltInFunctionExists = Boolean(

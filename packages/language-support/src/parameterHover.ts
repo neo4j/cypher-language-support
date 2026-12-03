@@ -2,7 +2,7 @@ import { ParseTreeWalker } from 'antlr4ng';
 import { ParameterCollector } from './cypherLanguageService/collectors/parameterCollector.js';
 import type { ParsingResult } from './cypherLanguageService/parserWrapper/parserWrapper.js';
 import type { DbSchema } from './dbSchema.js';
-import { findCaret } from './helpers.js';
+import { findCaret, getRegistryEntry } from './helpers.js';
 
 export function getParameterHover({
   parsingResult,
@@ -27,7 +27,7 @@ export function getParameterHover({
 
       const currentParam = paramCollector.caretParameter;
       if (currentParam) {
-        const param = dbSchema.parameters[currentParam.name];
+        const param = getRegistryEntry(dbSchema.parameters, currentParam.name);
         if (param) {
           return {
             name: currentParam.name,

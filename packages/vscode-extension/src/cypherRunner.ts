@@ -17,7 +17,9 @@ export default class CypherRunner {
     const parameters = getDeserializedParams();
 
     for (const param of statementParams) {
-      if (parameters[param] === undefined) {
+      // Checking existence like parameters[param] === undefined
+      //  would also find inherited names, like $constructor
+      if (!Object.hasOwn(parameters, param)) {
         await addParameter(param);
       }
     }

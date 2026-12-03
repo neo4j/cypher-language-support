@@ -18,6 +18,7 @@ import {
   findParent,
   findPreviousQueryToken,
   getMethodName,
+  getRegistryEntry,
   resolveCypherVersion,
   rulesDefiningVariables,
 } from '../helpers.js';
@@ -75,9 +76,10 @@ const procedureReturnCompletions = (
   cypherVersion: CypherVersion,
 ): CompletionItem[] => {
   return (
-    dbSchema.procedures?.[cypherVersion]?.[
-      procedureName
-    ]?.returnDescription?.map((x) => {
+    getRegistryEntry(
+      dbSchema.procedures?.[cypherVersion],
+      procedureName,
+    )?.returnDescription?.map((x) => {
       return { label: x.name, kind: CompletionItemKind.Variable };
     }) ?? []
   );

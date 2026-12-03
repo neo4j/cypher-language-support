@@ -338,6 +338,14 @@ describe('Functions signature help', () => {
     testSignatureHelp('', dbSchema, emptyResult);
   });
 
+  test('Does not provide signature help for unknown functions named like inherited object properties', () => {
+    testSignatureHelp('RETURN constructor(', dbSchema, {
+      signatures: [],
+      activeSignature: undefined,
+      activeParameter: 0,
+    });
+  });
+
   test('Provides signature help for functions when offset is before end of query for first argument', () => {
     testSignatureHelp(
       'MATCH (n) WHERE apoc.coll.combinations(coll, "foo"',

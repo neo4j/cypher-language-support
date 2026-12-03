@@ -2,7 +2,7 @@ import { DiagnosticSeverity } from 'vscode-languageserver-types';
 import type { ParsedStatement } from '../../cypherLanguageService/parserWrapper/parserWrapper.js';
 import type { ParsedFunction } from '../../cypherLanguageService/parsingTypes.js';
 import type { DbSchema } from '../../dbSchema.js';
-import { resolveCypherVersion } from '../../helpers.js';
+import { getRegistryEntry, resolveCypherVersion } from '../../helpers.js';
 import type { Neo4jFunction, Neo4jProcedure } from '../../types.js';
 import type { SyntaxDiagnostic } from '../syntaxValidation.js';
 import { generateSyntaxDiagnostic } from './utils/generateSyntaxDiagnostic.js';
@@ -43,7 +43,8 @@ function detectNonDeclaredFunction(
   const exists = functionExists(parsedFunction, functionsSchema);
   if (!exists) {
     const existsAsProcedure =
-      procedureSchema && Boolean(procedureSchema[parsedFunction.name]);
+      procedureSchema &&
+      Boolean(getRegistryEntry(procedureSchema, parsedFunction.name));
     if (existsAsProcedure) {
       return generateProcedureUsedAsFunctionError(parsedFunction);
     }
