@@ -259,6 +259,7 @@ describe('Property constraint types', () => {
         SET n.name = n.age`,
       dbSchema: {
         ...testSchema,
+        propertyKeys: ['name', 'age'],
         constraintInfo: {
           fieldNames: [],
           constraints: [
