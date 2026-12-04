@@ -288,6 +288,10 @@ COMMANDS
    : C O M M A N D S
    ;
 
+COMMERCIAL_AT
+   : '@'
+   ;
+
 COMPOSITE
    : C O M P O S I T E
    ;
@@ -378,6 +382,10 @@ DATE
 
 DATETIME
    : D A T E T I M E
+   ;
+
+DEBUG
+   : D E B U G
    ;
 
 DBMS
