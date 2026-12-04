@@ -143,4 +143,239 @@ describe('Property constraint types', () => {
       }),
     ).toEqual([]);
   });
+
+  test('handles assignment for multiple ANDed labels', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person & Friend)
+        SET n.name = 42`,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
+  });
+
+  test('Handles multiple type conflict on a single node', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person)
+        SET n.name = 50
+        SET n.age = "Joe"`,
+      dbSchema: {
+        ...testSchema,
+        constraintInfo: {
+          fieldNames: [],
+          constraints: [
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['name'],
+              enforcedLabel: '',
+              propertyType: 'STRING',
+            },
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['age'],
+              enforcedLabel: '',
+              propertyType: 'INTEGER',
+            },
+          ],
+        },
+      },
+    });
+    expect(diagnostics).toHaveLength(2);
+  });
+
+  test('handles ORed case that actually translates to AND of constrained label', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:(Person & Friend) | ((Colleague & Person) | (Neighbor & Person)))
+        SET n.name = 42`,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
+  });
+
+  test('does not warn if constrained label is optional', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:(Koala & Friend) | (Colleague & Person))
+        SET n.name = 42`,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: Does not handle setting properties to node', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person)
+      SET n = {name: 500}`,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: Does not handle adding property to node', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person)
+      SET n += {name: 500}`,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: Does not handle incorrect property assignment in CREATE', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `CREATE (n:Person {name: 42})`,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: Does not handle incorrect property type in MATCH', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person {name: 42}) RETURN n`,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: does not handle assigning to dynamic key', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `CYPHER 25 MATCH (n:Person)
+        LET x = "name"
+        SET n[x] = 50`,
+      dbSchema: testSchema,
+    });
+    // Would require digging out the value of x
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: does not handle assigning to property type known by constraint', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person)
+        SET n.name = n.age`,
+      dbSchema: {
+        ...testSchema,
+        constraintInfo: {
+          fieldNames: [],
+          constraints: [
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['name'],
+              enforcedLabel: '',
+              propertyType: 'STRING',
+            },
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['age'],
+              enforcedLabel: '',
+              propertyType: 'INTEGER',
+            },
+          ],
+        },
+      },
+    });
+    // We could reason from info we have that:
+    // n is Person (symbol table) => n.age is Integer (constraint) => n.name gets assignment conflicting with constraint
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: does not handle assigning to value accessed by dynamic key', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `CYPHER 25 MATCH (n:Person)
+        LET x = "age"
+        SET n.name = n[x]`,
+      dbSchema: {
+        ...testSchema,
+        constraintInfo: {
+          fieldNames: [],
+          constraints: [
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['name'],
+              enforcedLabel: '',
+              propertyType: 'STRING',
+            },
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['age'],
+              enforcedLabel: '',
+              propertyType: 'INTEGER',
+            },
+          ],
+        },
+      },
+    });
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: does not interpret type of complex assignment', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person)
+        SET n.name = 50+50
+        SET n.age = "J" + "O" + "E"`,
+      dbSchema: {
+        ...testSchema,
+        constraintInfo: {
+          fieldNames: [],
+          constraints: [
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['name'],
+              enforcedLabel: '',
+              propertyType: 'STRING',
+            },
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['age'],
+              enforcedLabel: '',
+              propertyType: 'INTEGER',
+            },
+          ],
+        },
+      },
+    });
+
+    expect(diagnostics).toHaveLength(0);
+  });
+
+  test('Limitation: does not handle OR when constraint is the same for both labels', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person|Friend)
+        SET n.name = 50`,
+      dbSchema: {
+        ...testSchema,
+        constraintInfo: {
+          fieldNames: [],
+          constraints: [
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['name'],
+              enforcedLabel: '',
+              propertyType: 'STRING',
+            },
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Friend'],
+              properties: ['name'],
+              enforcedLabel: '',
+              propertyType: 'STRING',
+            },
+          ],
+        },
+      },
+    });
+
+    expect(diagnostics).toHaveLength(0);
+  });
 });
