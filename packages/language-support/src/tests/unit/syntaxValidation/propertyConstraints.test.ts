@@ -208,6 +208,29 @@ describe('Property constraint types', () => {
     expect(diagnostics).toHaveLength(0);
   });
 
+  test('Limitation: Does not handle ORed property type in constraint', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person)
+      SET n.name = FALSE`,
+      dbSchema: {
+        ...testSchema,
+        constraintInfo: {
+          fieldNames: [],
+          constraints: [
+            {
+              type: 'NODE_PROPERTY_TYPE',
+              labelsOrTypes: ['Person'],
+              properties: ['name'],
+              enforcedLabel: '',
+              propertyType: 'STRING | INTEGER',
+            },
+          ],
+        },
+      },
+    });
+    expect(diagnostics).toHaveLength(0);
+  });
+
   test('Limitation: Does not handle setting properties to node', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person)
@@ -240,6 +263,25 @@ describe('Property constraint types', () => {
       dbSchema: testSchema,
     });
     expect(diagnostics).toHaveLength(0);
+  });
+
+  // Labels are resolved through the variable's symbol, which anonymous nodes lack
+  test('Limitation: does not handle anonymous node in CREATE', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: 'CREATE (:Person {name: 42})',
+        dbSchema: testSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  test('Limitation: does not handle anonymous node in MERGE', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: 'MERGE (:Person {name: 42})',
+        dbSchema: testSchema,
+      }),
+    ).toEqual([]);
   });
 
   test('Limitation: does not handle assigning to dynamic key', () => {
@@ -378,5 +420,84 @@ describe('Property constraint types', () => {
     });
 
     expect(diagnostics).toHaveLength(0);
+  });
+});
+
+describe('Relationship property constraint types', () => {
+  const testSchema: DbSchema = {
+    labels: ['Person'],
+    relationshipTypes: ['KNOWS'],
+    propertyKeys: ['since'],
+    constraintInfo: {
+      fieldNames: [],
+      constraints: [
+        {
+          type: 'RELATIONSHIP_PROPERTY_TYPE',
+          labelsOrTypes: ['KNOWS'],
+          properties: ['since'],
+          enforcedLabel: '',
+          propertyType: 'INTEGER',
+        },
+      ],
+    },
+  };
+
+  test('does not warn for a matching type', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: 'MATCH (:Person)-[r:KNOWS]->(:Person) SET r.since = 2020',
+        dbSchema: testSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  test('Limitation: does not warn for a mismatching type in SET', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: "MATCH (:Person)-[r:KNOWS]->(:Person) SET r.since = 'yesterday'",
+        dbSchema: testSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  test('Limitation: does not warn for a mismatching type in CREATE', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: "CREATE (:Person)-[r:KNOWS {since: 'yesterday'}]->(:Person)",
+        dbSchema: testSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  test('Limitation: does not handle anonymous relationship in CREATE', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: "CREATE (:Person)-[:KNOWS {since: 'yesterday'}]->(:Person)",
+        dbSchema: testSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  test('does not apply node constraints to a relationship type with the same name', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: "MATCH (:Person)-[r:KNOWS]->(:Person) SET r.since = 'yesterday'",
+        dbSchema: {
+          ...testSchema,
+          constraintInfo: {
+            fieldNames: [],
+            constraints: [
+              {
+                type: 'NODE_PROPERTY_TYPE',
+                labelsOrTypes: ['KNOWS'],
+                properties: ['since'],
+                enforcedLabel: '',
+                propertyType: 'INTEGER',
+              },
+            ],
+          },
+        },
+      }),
+    ).toEqual([]);
   });
 });
