@@ -2011,6 +2011,43 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
     ]);
   });
 
+  test('Shows errors for invalid property read in LET', () => {
+    const query = `CYPHER 25
+    MATCH (n)
+    LET x = n.invalidProp
+    RETURN x
+    `;
+
+    expect(
+      getDiagnosticsForQuery({
+        query,
+        dbSchema: {
+          ...testData.mockSchema,
+        },
+      }),
+    ).toEqual([
+      {
+        message:
+          "invalidProp is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        offsets: {
+          end: 49,
+          start: 38,
+        },
+        range: {
+          end: {
+            character: 25,
+            line: 2,
+          },
+          start: {
+            character: 14,
+            line: 2,
+          },
+        },
+        severity: 2,
+      },
+    ]);
+  });
+
   test('Shows errors for returning invalid escaped property', () => {
     const query = `
     MATCH (m:Movie)
@@ -2158,11 +2195,11 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
     ]);
   });
 
-  test('No errors for match -> set with invalid properties', () => {
+  test('No errors for reading a property the query sets', () => {
     const query = `
     MATCH (m:Movie)
-    SET m.invalid = "value"
-    RETURN m.invalid
+    SET m.newProp = "value"
+    RETURN m.newProp
     `;
 
     expect(
@@ -2175,11 +2212,10 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
     ).toEqual([]);
   });
 
-  test('No errors for create and return with invalid properties', () => {
+  test('No errors for reading a property the query creates', () => {
     const query = `
-      CREATE (m:Movie { invalid: "dsa"})
-      SET m.invalid = "dsa"
-      RETURN m.invalid
+      CREATE (m:Movie { newProp: "dsa"})
+      RETURN m.newProp
     `;
 
     expect(
@@ -2188,6 +2224,155 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
         dbSchema: {
           ...testData.mockSchema,
         },
+      }),
+    ).toEqual([]);
+  });
+
+  test('No errors for reading a property the query sets through a map', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: 'MATCH (m:Movie) SET m += {newProp: "value"} RETURN m.newProp',
+        dbSchema: testData.mockSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  test.each([
+    'MATCH (m:Movie) SET m.title = "Mr " + m.invalid',
+    'MATCH (m:Movie) SET m += {title: m.invalid}',
+    'MATCH (a:Movie) CREATE (m:Movie {title: a.invalid})',
+  ])(
+    'Shows errors for invalid properties read in assigned values: %s',
+    (query) => {
+      expect(
+        getDiagnosticsForQuery({ query, dbSchema: testData.mockSchema }),
+      ).toMatchObject([
+        {
+          message:
+            "invalid is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+          offsets: {
+            start: query.indexOf('invalid'),
+            end: query.indexOf('invalid') + 'invalid'.length,
+          },
+        },
+      ]);
+    },
+  );
+
+  test.each([
+    'CYPHER 25 MATCH (n:Movie) FILTER n.invalid = 1 RETURN n',
+    'MATCH (n:Movie) UNWIND n.invalid AS x RETURN x',
+    'CYPHER 25 MATCH (n:Movie) FOR x IN n.invalid RETURN x',
+    'MATCH (n:Movie) CALL db.createLabel(n.invalid)',
+    'MATCH (n:Movie) LOAD CSV FROM n.invalid AS row RETURN row',
+    'MATCH (n:Movie) FOREACH (x IN n.invalid | CREATE (:Movie))',
+    'CYPHER 25 MATCH (n:Movie) ORDER BY n.invalid RETURN n',
+    'MATCH (n:Movie) DELETE n[n.invalid]',
+  ])('Shows errors for invalid properties read in clause: %s', (query) => {
+    expect(
+      getDiagnosticsForQuery({ query, dbSchema: testData.mockSchema }),
+    ).toMatchObject([
+      {
+        message:
+          "invalid is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        offsets: {
+          start: query.indexOf('invalid'),
+          end: query.indexOf('invalid') + 'invalid'.length,
+        },
+      },
+    ]);
+  });
+
+  test('No errors for invalid properties of map variables', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: 'WITH {valid: 1} AS m RETURN m.invalid',
+        dbSchema: testData.mockSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  test('No errors for invalid properties of a map shadowed by a node in a subquery', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: `WITH {valid: 1} AS n
+        CALL () { MATCH (n:Movie) RETURN 1 AS one }
+        RETURN n.invalid`,
+        dbSchema: testData.mockSchema,
+      }).filter(
+        (diagnostic) =>
+          !diagnostic.message.startsWith('Variable in subquery is shadowing'),
+      ),
+    ).toEqual([]);
+  });
+
+  test('Shows errors for invalid properties of a node shadowed by a map in a subquery', () => {
+    const query = `MATCH (n:Movie)
+        CALL () { WITH {valid: 1} AS n RETURN 1 AS one }
+        RETURN n.invalid`;
+    expect(
+      getDiagnosticsForQuery({ query, dbSchema: testData.mockSchema }).filter(
+        (diagnostic) =>
+          !diagnostic.message.startsWith('Variable in subquery is shadowing'),
+      ),
+    ).toMatchObject([
+      {
+        message:
+          "invalid is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        offsets: {
+          start: query.indexOf('invalid'),
+          end: query.indexOf('invalid') + 'invalid'.length,
+        },
+      },
+    ]);
+  });
+
+  test('Shows errors for invalid property in an anonymous node pattern', () => {
+    const query = 'MATCH (:Movie {invalid: 1}) RETURN 1';
+    expect(
+      getDiagnosticsForQuery({ query, dbSchema: testData.mockSchema }),
+    ).toMatchObject([
+      {
+        message:
+          "invalid is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        offsets: {
+          start: query.indexOf('invalid'),
+          end: query.indexOf('invalid') + 'invalid'.length,
+        },
+      },
+    ]);
+  });
+
+  test('Shows errors for invalid property in an anonymous relationship pattern', () => {
+    const query = 'MATCH ()-[:ACTED_IN {invalid: 1}]-() RETURN 1';
+    expect(
+      getDiagnosticsForQuery({ query, dbSchema: testData.mockSchema }),
+    ).toMatchObject([
+      {
+        message:
+          "invalid is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        offsets: {
+          start: query.indexOf('invalid'),
+          end: query.indexOf('invalid') + 'invalid'.length,
+        },
+      },
+    ]);
+  });
+
+  test('No errors for parameter keys read in a pattern property', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: 'MATCH (m:Movie {title: $p.invalid}) RETURN m',
+        dbSchema: { ...testData.mockSchema, parameters: { p: {} } },
+      }),
+    ).toEqual([]);
+  });
+
+  test("No errors for reading a map variable's key in a pattern property", () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: 'WITH {mapKey: "value"} AS a CREATE (m:Movie {title: a.mapKey})',
+        dbSchema: testData.mockSchema,
       }),
     ).toEqual([]);
   });

@@ -78,6 +78,17 @@ describe('Property constraint types', () => {
     );
   });
 
+  test('warns on incorrect LET variable references', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: 'CYPHER 25 LET x = 50 MATCH (n:Person) SET n.name = x',
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
+  });
+
   test('accepts matching inferred variable types', () => {
     expect(
       getDiagnosticsForQuery({
@@ -124,6 +135,50 @@ describe('Property constraint types', () => {
     expect(diagnostics[0]?.message).toBe(
       'Type mismatch for property name: expected STRING but was INTEGER',
     );
+  });
+
+  const friendNameSchema: DbSchema = {
+    labels: ['Person', 'Friend'],
+    propertyKeys: ['name'],
+    constraintInfo: {
+      fieldNames: [],
+      constraints: [
+        {
+          type: 'NODE_PROPERTY_TYPE',
+          labelsOrTypes: ['Friend'],
+          properties: ['name'],
+          enforcedLabel: '',
+          propertyType: 'STRING',
+        },
+      ],
+    },
+  };
+
+  test('resolves labels of a shadowed node inside a subquery', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person)
+        CALL () { MATCH (n:Friend) SET n.name = 42 }
+        RETURN n`,
+      dbSchema: friendNameSchema,
+    }).filter((diagnostic) =>
+      diagnostic.message.startsWith('Type mismatch for property'),
+    );
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
+  });
+
+  test('resolves labels of a shadowed node outside a subquery', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person)
+        CALL () { MATCH (n:Friend) RETURN 1 AS one }
+        SET n.name = 42`,
+      dbSchema: friendNameSchema,
+    }).filter((diagnostic) =>
+      diagnostic.message.startsWith('Type mismatch for property'),
+    );
+    expect(diagnostics).toEqual([]);
   });
 
   test('does not check property reads against assignment constraints', () => {
