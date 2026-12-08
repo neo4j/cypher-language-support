@@ -9,9 +9,9 @@ export function isNodeOrRelationshipProperty(
   if (!variable) {
     return false;
   }
-  const symbol = symbolTable.find((symbol) => {
-    return symbol.variable === variable.name;
-  });
+  const symbol = symbolTable.find((symbol) =>
+    symbol.references.includes(variable.start),
+  );
   return Boolean(symbol && symbolIsNodeOrRel(symbol));
 }
 

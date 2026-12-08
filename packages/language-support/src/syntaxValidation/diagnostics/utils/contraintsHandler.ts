@@ -39,10 +39,11 @@ export class ConstraintsHandler {
       return undefined;
     }
 
-    const symbol = this.symbolTable.find((symbol) => {
-      return symbol.variable === variable.name;
-    });
-    if (!symbol) {
+    const symbol = this.symbolTable.find((symbol) =>
+      symbol.references.includes(variable.start),
+    );
+    // Limitation: Only node constraints are handled currently
+    if (!symbol?.types.every((type) => type === 'Node')) {
       return undefined;
     }
 

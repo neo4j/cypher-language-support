@@ -1,20 +1,31 @@
 import type { ParseTreeListener } from 'antlr4ng';
-import type {
-  ExpressionContext,
-  VariableContext,
-} from '../../generated-parser/CypherCmdParser.js';
 import {
+  VariableContext,
   PropertyKeyNameContext,
   ClauseContext,
   NodePatternContext,
   RelationshipPatternContext,
+  InsertNodePatternContext,
+  InsertRelationshipPatternContext,
+  PropertiesContext,
   Expression2Context,
+  ExpressionContext,
+  MapContext,
   SetItemContext,
   SetPropContext,
+  SetPropsContext,
+  AddPropContext,
 } from '../../generated-parser/CypherCmdParser.js';
 import { findParent } from '../../helpers.js';
 import { hasErrorNodesUnder } from '../utils/hasErrorNodesUnder.js';
 import type { PropertyType } from '../parsingTypes.js';
+
+/** A node or relationship pattern whose property map holds a property key */
+type EnclosingPattern =
+  | NodePatternContext
+  | RelationshipPatternContext
+  | InsertNodePatternContext
+  | InsertRelationshipPatternContext;
 
 export class PropertiesCollector implements ParseTreeListener {
   properties: PropertyType[] = [];
@@ -47,10 +58,10 @@ export class PropertiesCollector implements ParseTreeListener {
             assignedExpression = rhs;
           }
 
-          const isRead = this.isReadClause(parentClause);
-          const isWrite = this.isWriteClause(parentClause);
+          const inReadClause = this.isReadClause(parentClause);
+          const inWriteClause = this.isWriteClause(parentClause);
 
-          if ((isRead || isWrite) && ctx.start && ctx.stop) {
+          if ((inReadClause || inWriteClause) && ctx.start && ctx.stop) {
             const variable = this.getPropertyVariable(ctx);
             const propertyName = ctx.getText().replace(/^`|`$/g, '');
 
@@ -63,7 +74,10 @@ export class PropertiesCollector implements ParseTreeListener {
                 start: ctx.start.start,
                 end: ctx.stop.stop + 1,
               },
-              type: isWrite ? 'write' : 'read',
+              type:
+                inWriteClause && this.isAssignmentTarget(ctx, parentClause)
+                  ? 'write'
+                  : 'read',
               assignedExpression,
             });
           }
@@ -74,36 +88,46 @@ export class PropertiesCollector implements ParseTreeListener {
 
   private getPropertyVariable(
     ctx: PropertyKeyNameContext,
-  ): { name: string; start: number } | undefined {
-    const varCtx =
-      this.getVariableFromPatternProperty(ctx) ??
-      this.getVariableFromPropertyAccess(ctx);
+  ): PropertyType['variable'] {
+    const enclosingPattern = this.getEnclosingPattern(ctx);
+    // Anonymous patterns are referenced by the pattern's start in the symbol table
+    const owner = enclosingPattern
+      ? (enclosingPattern.variable() ?? enclosingPattern)
+      : this.getVariableFromPropertyAccess(ctx);
 
-    if (varCtx && varCtx.start) {
-      return {
-        name: varCtx.getText(),
-        start: varCtx.start.start,
-      };
+    if (!owner?.start) {
+      return undefined;
     }
 
-    return undefined;
+    return {
+      name: owner instanceof VariableContext ? owner.getText() : undefined,
+      start: owner.start.start,
+    };
   }
 
-  private getVariableFromPatternProperty(
+  /**
+   * The pattern whose property map holds the key, e.g. `(n {name: ...})` for `name`.
+   */
+  private getEnclosingPattern(
     ctx: PropertyKeyNameContext,
-  ): VariableContext | undefined {
-    const patternElement = findParent(ctx, (ctx) => {
-      return (
-        ctx instanceof NodePatternContext ||
-        ctx instanceof RelationshipPatternContext
-      );
-    });
-    if (
-      patternElement instanceof NodePatternContext ||
-      patternElement instanceof RelationshipPatternContext
-    ) {
-      return patternElement.variable() ?? undefined;
+  ): EnclosingPattern | undefined {
+    const map = ctx.parent;
+    if (!(map instanceof MapContext)) {
+      return undefined;
     }
+
+    // INSERT patterns hold the map directly, other patterns wrap it in `properties`
+    const enclosingPattern =
+      map.parent instanceof PropertiesContext ? map.parent.parent : map.parent;
+    if (
+      enclosingPattern instanceof NodePatternContext ||
+      enclosingPattern instanceof RelationshipPatternContext ||
+      enclosingPattern instanceof InsertNodePatternContext ||
+      enclosingPattern instanceof InsertRelationshipPatternContext
+    ) {
+      return enclosingPattern;
+    }
+
     return undefined;
   }
 
@@ -121,7 +145,7 @@ export class PropertiesCollector implements ParseTreeListener {
     return undefined;
   }
 
-  /** Checks if a parent clause is writable for properties */
+  /** Checks if a parent clause can assign properties */
   private isWriteClause(clause: ClauseContext): boolean {
     return Boolean(
       clause.mergeClause() ||
@@ -132,10 +156,47 @@ export class PropertiesCollector implements ParseTreeListener {
     );
   }
 
-  /** Checks if a parent clause is readonly for properties */
+  /**
+   * Whether the property is assigned to rather than read inside an assigned value,
+   * e.g. `name` in `SET n.name = ...`, `CREATE (n {name: ...})` or `SET n += {name: ...}`.
+   */
+  private isAssignmentTarget(
+    ctx: PropertyKeyNameContext,
+    clause: ClauseContext,
+  ): boolean {
+    const enclosingExpression = findParent(
+      ctx,
+      (node) => node instanceof ExpressionContext || node === clause,
+    );
+    if (!(enclosingExpression instanceof ExpressionContext)) {
+      return true;
+    }
+
+    // Keys of a map assigned as a whole: SET n = {...} / SET n += {...}
+    const setItem = enclosingExpression.parent;
+    return (
+      ctx.parent instanceof MapContext &&
+      (setItem instanceof SetPropsContext || setItem instanceof AddPropContext)
+    );
+  }
+
+  /** Checks if a parent clause can only read properties */
   private isReadClause(clause: ClauseContext): boolean {
     return Boolean(
-      clause.matchClause() || clause.withClause() || clause.returnClause(),
+      clause.matchClause() ||
+      clause.withClause() ||
+      clause.returnClause() ||
+      clause.letClause() ||
+      clause.filterClause() ||
+      clause.unwindClause() ||
+      clause.forListClause() ||
+      clause.callClause() ||
+      clause.subqueryClause() ||
+      clause.loadCSVClause() ||
+      clause.foreachClause() ||
+      clause.orderBySkipLimitClause() ||
+      clause.deleteClause() ||
+      clause.useClause(),
     );
   }
 

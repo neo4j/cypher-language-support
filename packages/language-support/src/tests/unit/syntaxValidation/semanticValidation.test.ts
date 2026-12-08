@@ -2292,6 +2292,27 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
     ).toEqual([]);
   });
 
+  test('No errors for invalid properties of a function result map', () => {
+    expect(
+      getDiagnosticsForQuery({
+        // Return type MAP
+        query: 'MATCH (n:Movie) RETURN properties(n).invalid',
+        dbSchema: testData.mockSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  // function return type is never checked
+  test('Limitation: does not show errors for invalid properties of a function result node', () => {
+    expect(
+      getDiagnosticsForQuery({
+        // Return type NODE
+        query: 'MATCH ()-[r:ACTED_IN]->() RETURN startNode(r).invalid',
+        dbSchema: testData.mockSchema,
+      }),
+    ).toEqual([]);
+  });
+
   test('No errors for invalid properties of a map shadowed by a node in a subquery', () => {
     expect(
       getDiagnosticsForQuery({

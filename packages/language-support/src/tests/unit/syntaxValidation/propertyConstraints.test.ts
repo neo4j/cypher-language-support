@@ -320,7 +320,6 @@ describe('Property constraint types', () => {
     expect(diagnostics).toHaveLength(0);
   });
 
-  // Labels are resolved through the variable's symbol, which anonymous nodes lack
   test('Limitation: does not handle anonymous node in CREATE', () => {
     expect(
       getDiagnosticsForQuery({
