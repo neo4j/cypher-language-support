@@ -46,7 +46,7 @@ export class ConstraintsHandler {
       return undefined;
     }
 
-    const nodeLabels = this.getLabels(symbol.labels);
+    const nodeLabels = this.getRequiredLabelsForCondition(symbol.labels);
 
     for (const label of nodeLabels) {
       const constraints = this.getConstraintForLabel(
@@ -64,8 +64,7 @@ export class ConstraintsHandler {
     return undefined;
   }
 
-  /** Return a list of and'd labels from a condition */
-  private getLabels(labelTree: LabelOrCondition): string[] {
+  private getRequiredLabelsForCondition(labelTree: LabelOrCondition): string[] {
     const cnfTree = isLabelLeaf(labelTree)
       ? labelTree
       : convertToCNF(labelTree);
@@ -75,7 +74,7 @@ export class ConstraintsHandler {
     }
 
     if (cnfTree.condition === 'and') {
-      return cnfTree.children.flatMap((l) => this.getLabels(l));
+      return cnfTree.children.filter((l) => isLabelLeaf(l)).map((l) => l.value);
     }
     // Ignore ors, nots and anys
     return [];

@@ -24,7 +24,7 @@ import { warningOnDeprecatedProcedure } from './diagnostics/deprecatedProcedure.
 import { warningOnDeprecatedFunction } from './diagnostics/deprecatedFunction.js';
 import { warnOnUndeclaredLabels } from './diagnostics/undeclaredLabels.js';
 import { generateSyntaxDiagnostic } from './diagnostics/utils/generateSyntaxDiagnostic.js';
-import { warnOnPropertyNotInConstraint } from './diagnostics/propertyConstraints.js';
+import { warnOnPropertyViolatingConstraint } from './diagnostics/propertyConstraints.js';
 
 export type SyntaxDiagnostic = Diagnostic & {
   offsets: { start: number; end: number };
@@ -249,7 +249,7 @@ export function lintCypherQueryWithParsingResult(
           symbolTable,
         );
 
-        const propertyConstraintsWarnings = warnOnPropertyNotInConstraint(
+        const propertyConstraintsWarnings = warnOnPropertyViolatingConstraint(
           current,
           dbSchema,
           symbolTable,

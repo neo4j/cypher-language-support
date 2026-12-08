@@ -108,6 +108,7 @@ export function createParsingResult(
       parser.addParseListener(readPatternElementsCollector);
       parser.addErrorListener(errorListener);
       const ctx = parser.statementsOrCommands();
+      // Listeners that need the parsed tree run after parsing.
       ParseTreeWalker.DEFAULT.walk(propertiesFinder, ctx);
 
       // The statement is empty if we cannot find anything that is not EOF or a space

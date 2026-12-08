@@ -9,8 +9,7 @@ import { ConstraintsHandler } from './utils/contraintsHandler.js';
 import { inferExpressionTypes } from './utils/inferExpressionType.js';
 import type { PropertyType } from '../../cypherLanguageService/parsingTypes.js';
 
-/** Sends a warning if a property is assigned to a type not matching the constraint */
-export function warnOnPropertyNotInConstraint(
+export function warnOnPropertyViolatingConstraint(
   parsingResult: ParsedStatement,
   dbSchema: DbSchema,
   symbolTable: SymbolTable,
@@ -28,7 +27,7 @@ export function warnOnPropertyNotInConstraint(
   );
 
   for (const property of parsingResult.collectedProperties) {
-    const warning = diagnosticForProperty(
+    const warning = warnOnConstraintViolation(
       property,
       symbolTable,
       constraintsHandler,
@@ -41,7 +40,7 @@ export function warnOnPropertyNotInConstraint(
   return warnings;
 }
 
-function diagnosticForProperty(
+function warnOnConstraintViolation(
   property: PropertyType,
   symbolTable: SymbolTable,
   constraintsHandler: ConstraintsHandler,

@@ -152,13 +152,11 @@ export class PropertiesCollector implements ParseTreeListener {
       return { side: 'rhs', rhs };
     }
 
-    if (assignment instanceof SetPropContext) {
-      const postfixes = assignment.expression2().postFix();
-      const target = postfixes[postfixes.length - 1];
-      // Only the final property lookup is written; dynamic keys are reads.
-      if (ctx.parent?.parent === target) {
-        return { side: 'lhs', rhs };
-      }
+    const postfixes = assignment.expression2().postFix();
+    const target = postfixes[postfixes.length - 1];
+    // Only the final property lookup is written; dynamic keys are reads.
+    if (ctx.parent?.parent === target) {
+      return { side: 'lhs', rhs };
     }
 
     return undefined;
