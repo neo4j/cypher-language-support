@@ -2585,8 +2585,6 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
 
   test('Shows no errors for existing parameters named like inherited object properties', () => {
     const query = `RETURN $constructor`;
-    // Typed separately, since TypeScript types the value of a `constructor`
-    // key from the one every object inherits rather than from the Record
     const parameter: CypherParameter = { type: 'Integer', stringValue: '50' };
 
     expect(
