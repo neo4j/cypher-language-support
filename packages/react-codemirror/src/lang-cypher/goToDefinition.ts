@@ -6,6 +6,7 @@ import {
   EditorView,
   keymap,
   ViewPlugin,
+  type ViewUpdate,
 } from '@codemirror/view';
 import type { CypherConfig } from './langCypher';
 
@@ -98,7 +99,7 @@ function symbolWithDefinitionRange(
 
 const clickableSymbolMark = Decoration.mark({ class: 'cm-clickableSymbol' });
 
-const clickableSymbolPlugin = ViewPlugin.fromClass(
+export const clickableSymbolPlugin = ViewPlugin.fromClass(
   class {
     public decorations = Decoration.none;
     public range: { from: number; to: number } | undefined;
@@ -108,6 +109,13 @@ const clickableSymbolPlugin = ViewPlugin.fromClass(
       readonly view: EditorView,
       readonly cfg: CypherConfig,
     ) {}
+
+    update(update: ViewUpdate) {
+      if (update.docChanged) {
+        this.range = undefined;
+        this.decorations = Decoration.none;
+      }
+    }
   },
   {
     eventObservers: {
