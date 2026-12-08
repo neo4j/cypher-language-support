@@ -99,7 +99,7 @@ function symbolWithDefinitionRange(
 
 const clickableSymbolMark = Decoration.mark({ class: 'cm-clickableSymbol' });
 
-export const clickableSymbolPlugin = ViewPlugin.fromClass(
+const clickableSymbolPlugin = ViewPlugin.fromClass(
   class {
     public decorations = Decoration.none;
     public range: { from: number; to: number } | undefined;
