@@ -6,6 +6,7 @@ import {
   EditorView,
   keymap,
   ViewPlugin,
+  type ViewUpdate,
 } from '@codemirror/view';
 import type { CypherConfig } from './langCypher';
 
@@ -108,6 +109,13 @@ const clickableSymbolPlugin = ViewPlugin.fromClass(
       readonly view: EditorView,
       readonly cfg: CypherConfig,
     ) {}
+
+    update(update: ViewUpdate) {
+      if (update.docChanged) {
+        this.range = undefined;
+        this.decorations = Decoration.none;
+      }
+    }
   },
   {
     eventObservers: {
