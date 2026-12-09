@@ -1,17 +1,21 @@
 import type { ParseTreeListener } from 'antlr4ng';
-import type { VariableContext } from '../../generated-parser/CypherCmdParser.js';
+import type {
+  ExpressionContext,
+  VariableContext,
+} from '../../generated-parser/CypherCmdParser.js';
 import {
   PropertyKeyNameContext,
   ClauseContext,
   NodePatternContext,
   RelationshipPatternContext,
   Expression2Context,
+  SetItemContext,
+  SetPropContext,
 } from '../../generated-parser/CypherCmdParser.js';
 import { findParent } from '../../helpers.js';
 import { hasErrorNodesUnder } from '../utils/hasErrorNodesUnder.js';
 import type { PropertyType } from '../parsingTypes.js';
 
-// This listener collects all properties in read operations
 export class PropertiesCollector implements ParseTreeListener {
   properties: PropertyType[] = [];
 
@@ -33,12 +37,21 @@ export class PropertiesCollector implements ParseTreeListener {
           (ctx) => ctx instanceof ClauseContext,
         );
         if (parentClause instanceof ClauseContext) {
+          const assignment = this.getAssignmentCtx(ctx);
+
+          // For a property in the LHS of an assigment, the expresison assigned to it
+          let assignedExpression: ExpressionContext | undefined = undefined;
+
+          if (assignment && this.isLeftHandSide(ctx, assignment)) {
+            const rhs = this.getRightHandExpression(assignment);
+            assignedExpression = rhs;
+          }
+
           const isRead = this.isReadClause(parentClause);
           const isWrite = this.isWriteClause(parentClause);
 
           if ((isRead || isWrite) && ctx.start && ctx.stop) {
             const variable = this.getPropertyVariable(ctx);
-
             const propertyName = ctx.getText().replace(/^`|`$/g, '');
 
             this.properties.push({
@@ -51,6 +64,7 @@ export class PropertiesCollector implements ParseTreeListener {
                 end: ctx.stop.stop + 1,
               },
               type: isWrite ? 'write' : 'read',
+              assignedExpression,
             });
           }
         }
@@ -123,5 +137,38 @@ export class PropertiesCollector implements ParseTreeListener {
     return Boolean(
       clause.matchClause() || clause.withClause() || clause.returnClause(),
     );
+  }
+
+  /** Returns true if ctx is in the left hand side of assigment */
+  private isLeftHandSide(
+    ctx: PropertyKeyNameContext,
+    assignment: SetPropContext,
+  ): boolean {
+    const postfixes = assignment.expression2().postFix();
+    const target = postfixes[postfixes.length - 1];
+    // Only accounts for the final property lookup; dynamic keys are ignored.
+    return ctx.parent?.parent === target;
+  }
+
+  private getRightHandExpression(
+    assignment: SetPropContext,
+  ): ExpressionContext {
+    return assignment.expression();
+  }
+
+  private getAssignmentCtx(
+    ctx: PropertyKeyNameContext,
+  ): SetPropContext | undefined {
+    const assignment = findParent(
+      ctx,
+      (node) => node instanceof SetItemContext,
+    );
+    // Skip unsupported assigments, such as label assignments.
+    if (!(assignment instanceof SetPropContext)) {
+      return undefined;
+    }
+
+    if (hasErrorNodesUnder(assignment)) return undefined;
+    return assignment;
   }
 }
