@@ -37,7 +37,15 @@ export class PropertiesCollector implements ParseTreeListener {
           (ctx) => ctx instanceof ClauseContext,
         );
         if (parentClause instanceof ClauseContext) {
-          const assignment = this.getAssignment(ctx);
+          const assignment = this.getAssignmentCtx(ctx);
+
+          // For a property in the LHS of an assigment, the expresison assigned to it
+          let assignedExpression: ExpressionContext | undefined = undefined;
+
+          if (assignment && this.isLeftHandSide(ctx, assignment)) {
+            const rhs = this.getRightHandExpression(assignment);
+            assignedExpression = rhs;
+          }
 
           const isRead = this.isReadClause(parentClause);
           const isWrite = this.isWriteClause(parentClause);
@@ -56,8 +64,7 @@ export class PropertiesCollector implements ParseTreeListener {
                 end: ctx.stop.stop + 1,
               },
               type: isWrite ? 'write' : 'read',
-              assignedExpression:
-                assignment?.side === 'lhs' ? assignment.rhs : undefined,
+              assignedExpression,
             });
           }
         }
@@ -132,10 +139,26 @@ export class PropertiesCollector implements ParseTreeListener {
     );
   }
 
-  /** Returns the side of an assigment and the expression of the assignment */
-  private getAssignment(
+  /** Returns true if ctx is in the left hand side of assigment */
+  private isLeftHandSide(
     ctx: PropertyKeyNameContext,
-  ): { side: 'lhs' | 'rhs'; rhs: ExpressionContext } | undefined {
+    assignment: SetPropContext,
+  ): boolean {
+    const postfixes = assignment.expression2().postFix();
+    const target = postfixes[postfixes.length - 1];
+    // Only accounts for the final property lookup; dynamic keys are ignored.
+    return ctx.parent?.parent === target;
+  }
+
+  private getRightHandExpression(
+    assignment: SetPropContext,
+  ): ExpressionContext {
+    return assignment.expression();
+  }
+
+  private getAssignmentCtx(
+    ctx: PropertyKeyNameContext,
+  ): SetPropContext | undefined {
     const assignment = findParent(
       ctx,
       (node) => node instanceof SetItemContext,
@@ -146,19 +169,6 @@ export class PropertiesCollector implements ParseTreeListener {
     }
 
     if (hasErrorNodesUnder(assignment)) return undefined;
-
-    const rhs = assignment.expression();
-    if (findParent(ctx, (node) => node === rhs)) {
-      return { side: 'rhs', rhs };
-    }
-
-    const postfixes = assignment.expression2().postFix();
-    const target = postfixes[postfixes.length - 1];
-    // Only the final property lookup is written; dynamic keys are reads.
-    if (ctx.parent?.parent === target) {
-      return { side: 'lhs', rhs };
-    }
-
-    return undefined;
+    return assignment;
   }
 }
