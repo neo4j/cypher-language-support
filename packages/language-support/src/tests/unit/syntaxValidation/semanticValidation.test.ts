@@ -2303,14 +2303,45 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
   });
 
   // function return type is never checked
-  test('Limitation: does not show errors for invalid properties of a function result node', () => {
+  test.fails('Shows errors for invalid properties of a function result node', () => {
+    const query = 'MATCH ()-[r:ACTED_IN]->() RETURN startNode(r).invalid';
     expect(
       getDiagnosticsForQuery({
         // Return type NODE
-        query: 'MATCH ()-[r:ACTED_IN]->() RETURN startNode(r).invalid',
+        query,
         dbSchema: testData.mockSchema,
       }),
-    ).toEqual([]);
+    ).toMatchObject([
+      {
+        message:
+          "invalid is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        offsets: {
+          start: query.indexOf('invalid'),
+          end: query.indexOf('invalid') + 'invalid'.length,
+        },
+      },
+    ]);
+  });
+
+  test.fails('Shows errors for invalid properties of a function result relationship', () => {
+    const query =
+      'MATCH ()-[r:ACTED_IN]->() RETURN apoc.convert.toRelationship(r).invalid';
+    expect(
+      getDiagnosticsForQuery({
+        // Return type RELATIONSHIP
+        query,
+        dbSchema: testData.mockSchema,
+      }),
+    ).toMatchObject([
+      {
+        message:
+          "invalid is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        offsets: {
+          start: query.indexOf('invalid'),
+          end: query.indexOf('invalid') + 'invalid'.length,
+        },
+      },
+    ]);
   });
 
   test('No errors for invalid properties of a map shadowed by a node in a subquery', () => {

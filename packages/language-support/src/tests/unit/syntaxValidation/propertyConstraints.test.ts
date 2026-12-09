@@ -181,13 +181,37 @@ describe('Property constraint types', () => {
     expect(diagnostics).toEqual([]);
   });
 
-  test('does not check property reads against assignment constraints', () => {
-    expect(
-      getDiagnosticsForQuery({
-        query: 'MATCH (n:Person) WHERE n.name = 42 RETURN n.name',
-        dbSchema: testSchema,
-      }),
-    ).toEqual([]);
+  test.fails('warns for property type in WHERE', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: 'MATCH (n:Person) WHERE n.name = 42 RETURN n.name',
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
+  });
+
+  test.fails('warns for property type in MATCH', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: `MATCH (n:Person {name: 42}) RETURN n`,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
+  });
+
+  test.fails('warns for anonymous node in MERGE', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: 'MERGE (:Person {name: 42})',
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 
   test('does not warn without a matching constraint', () => {
@@ -263,7 +287,7 @@ describe('Property constraint types', () => {
     expect(diagnostics).toHaveLength(0);
   });
 
-  test('Limitation: Does not handle ORed property type in constraint', () => {
+  test.fails('warns for a type outside an ORed constraint type', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person)
       SET n.name = FALSE`,
@@ -283,62 +307,59 @@ describe('Property constraint types', () => {
         },
       },
     });
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING | INTEGER but was BOOLEAN',
+    );
   });
 
-  test('Limitation: Does not handle setting properties to node', () => {
+  test.fails('warns when setting properties from a map', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person)
       SET n = {name: 500}`,
       dbSchema: testSchema,
     });
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 
-  test('Limitation: Does not handle adding property to node', () => {
+  test.fails('warns when adding properties from a map', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person)
       SET n += {name: 500}`,
       dbSchema: testSchema,
     });
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 
-  test('Limitation: Does not handle incorrect property assignment in CREATE', () => {
+  test.fails('warns for property assignment in CREATE', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `CREATE (n:Person {name: 42})`,
       dbSchema: testSchema,
     });
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 
-  test('Limitation: Does not handle incorrect property type in MATCH', () => {
+  test.fails('warns for anonymous node in CREATE', () => {
     const diagnostics = getDiagnosticsForQuery({
-      query: `MATCH (n:Person {name: 42}) RETURN n`,
+      query: 'CREATE (:Person {name: 42})',
       dbSchema: testSchema,
     });
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 
-  test('Limitation: does not handle anonymous node in CREATE', () => {
-    expect(
-      getDiagnosticsForQuery({
-        query: 'CREATE (:Person {name: 42})',
-        dbSchema: testSchema,
-      }),
-    ).toEqual([]);
-  });
-
-  test('Limitation: does not handle anonymous node in MERGE', () => {
-    expect(
-      getDiagnosticsForQuery({
-        query: 'MERGE (:Person {name: 42})',
-        dbSchema: testSchema,
-      }),
-    ).toEqual([]);
-  });
-
-  test('Limitation: does not handle assigning to dynamic key', () => {
+  test.fails('warns when assigning to a dynamic key', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `CYPHER 25 MATCH (n:Person)
         LET x = "name"
@@ -346,10 +367,13 @@ describe('Property constraint types', () => {
       dbSchema: testSchema,
     });
     // Would require digging out the value of x
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 
-  test('Limitation: does not handle assigning to property type known by constraint', () => {
+  test.fails('warns when assigning a property whose type is known by constraint', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person)
         SET n.name = n.age`,
@@ -379,10 +403,13 @@ describe('Property constraint types', () => {
     });
     // We could reason from info we have that:
     // n is Person (symbol table) => n.age is Integer (constraint) => n.name gets assignment conflicting with constraint
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 
-  test('Limitation: does not handle assigning to value accessed by dynamic key', () => {
+  test.fails('warns when assigning a value accessed by dynamic key', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `CYPHER 25 MATCH (n:Person)
         LET x = "age"
@@ -410,10 +437,13 @@ describe('Property constraint types', () => {
         },
       },
     });
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 
-  test('Limitation: does not interpret type of complex assignment', () => {
+  test.fails('warns for the type of a complex assignment', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person)
         SET n.name = 50+50
@@ -442,10 +472,13 @@ describe('Property constraint types', () => {
       },
     });
 
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+      'Type mismatch for property name: expected STRING but was INTEGER',
+      'Type mismatch for property age: expected INTEGER but was STRING',
+    ]);
   });
 
-  test('Limitation: does not handle OR when constraint is the same for both labels', () => {
+  test.fails('warns for ORed labels when the constraint is the same for both', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person|Friend)
         SET n.name = 50`,
@@ -473,7 +506,10 @@ describe('Property constraint types', () => {
       },
     });
 
-    expect(diagnostics).toHaveLength(0);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property name: expected STRING but was INTEGER',
+    );
   });
 });
 
@@ -505,31 +541,37 @@ describe('Relationship property constraint types', () => {
     ).toEqual([]);
   });
 
-  test('Limitation: does not warn for a mismatching type in SET', () => {
-    expect(
-      getDiagnosticsForQuery({
-        query: "MATCH (:Person)-[r:KNOWS]->(:Person) SET r.since = 'yesterday'",
-        dbSchema: testSchema,
-      }),
-    ).toEqual([]);
+  test.fails('warns for a mismatching type in SET', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: "MATCH (:Person)-[r:KNOWS]->(:Person) SET r.since = 'yesterday'",
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property since: expected INTEGER but was STRING',
+    );
   });
 
-  test('Limitation: does not warn for a mismatching type in CREATE', () => {
-    expect(
-      getDiagnosticsForQuery({
-        query: "CREATE (:Person)-[r:KNOWS {since: 'yesterday'}]->(:Person)",
-        dbSchema: testSchema,
-      }),
-    ).toEqual([]);
+  test.fails('warns for a mismatching type in CREATE', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: "CREATE (:Person)-[r:KNOWS {since: 'yesterday'}]->(:Person)",
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property since: expected INTEGER but was STRING',
+    );
   });
 
-  test('Limitation: does not handle anonymous relationship in CREATE', () => {
-    expect(
-      getDiagnosticsForQuery({
-        query: "CREATE (:Person)-[:KNOWS {since: 'yesterday'}]->(:Person)",
-        dbSchema: testSchema,
-      }),
-    ).toEqual([]);
+  test.fails('warns for anonymous relationship in CREATE', () => {
+    const diagnostics = getDiagnosticsForQuery({
+      query: "CREATE (:Person)-[:KNOWS {since: 'yesterday'}]->(:Person)",
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.message).toBe(
+      'Type mismatch for property since: expected INTEGER but was STRING',
+    );
   });
 
   test('does not apply node constraints to a relationship type with the same name', () => {
