@@ -4,7 +4,7 @@ import type { DbSchema } from '../../dbSchema.js';
 import type { SyntaxDiagnostic } from '../syntaxValidation.js';
 import { generateSyntaxDiagnostic } from './utils/generateSyntaxDiagnostic.js';
 import { isNodeOrRelationshipProperty } from './utils/isNodeOrRelationshipProperty.js';
-import type { SymbolTable } from '../../types.js';
+import type { Constraint, SymbolTable } from '../../types.js';
 import { ConstraintsHandler } from './utils/contraintsHandler.js';
 import { inferExpressionTypes } from './utils/inferExpressionType.js';
 import type { PropertyType } from '../../cypherLanguageService/parsingTypes.js';
@@ -21,16 +21,11 @@ export function warnOnPropertyViolatingConstraint(
     return [];
   }
 
-  const constraintsHandler = new ConstraintsHandler(
-    constraintInfo.constraints,
-    symbolTable,
-  );
-
   for (const property of parsingResult.collectedProperties) {
     const warning = warnOnConstraintViolation(
       property,
       symbolTable,
-      constraintsHandler,
+      constraintInfo.constraints,
     );
     if (warning) {
       warnings.push(warning);
@@ -43,7 +38,7 @@ export function warnOnPropertyViolatingConstraint(
 function warnOnConstraintViolation(
   property: PropertyType,
   symbolTable: SymbolTable,
-  constraintsHandler: ConstraintsHandler,
+  constraints: Constraint[],
 ): SyntaxDiagnostic | undefined {
   if (
     property.type === 'read' ||
@@ -52,6 +47,8 @@ function warnOnConstraintViolation(
   ) {
     return undefined;
   }
+
+  const constraintsHandler = new ConstraintsHandler(constraints, symbolTable);
 
   const expectedType = constraintsHandler.getPropertyType(property);
   const actualTypes = inferExpressionTypes(
