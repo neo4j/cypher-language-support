@@ -315,9 +315,6 @@ export type StringStyle = 'json' | CypherStringStyle;
 // @public
 export function toCypherParameter(value: CypherDataType): CypherParameter;
 
-// @public (undocumented)
-export const unsupportedTypeToString: (value: UnsupportedType) => string;
-
 // (No @packageDocumentation comment for this package)
 
 ```
