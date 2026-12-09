@@ -48,16 +48,7 @@ export class PropertiesCollector implements ParseTreeListener {
           (ctx) => ctx instanceof ClauseContext,
         );
         if (parentClause instanceof ClauseContext) {
-          const assignment = this.getAssignmentCtx(ctx);
-
-          // For a property in the LHS of an assigment, the expresison assigned to it
-          let assignedExpression: ExpressionContext | undefined = undefined;
-
-          if (assignment && this.isLeftHandSide(ctx, assignment)) {
-            const rhs = this.getRightHandExpression(assignment);
-            assignedExpression = rhs;
-          }
-
+          const assignedExpression = this.getAssignedExpression(ctx);
           const inReadClause = this.isReadClause(parentClause);
           const inWriteClause = this.isWriteClause(parentClause);
 
@@ -93,7 +84,8 @@ export class PropertiesCollector implements ParseTreeListener {
     // Anonymous patterns are referenced by the pattern's start in the symbol table
     const owner = enclosingPattern
       ? (enclosingPattern.variable() ?? enclosingPattern)
-      : this.getVariableFromPropertyAccess(ctx);
+      : (this.getMapAssignment(ctx)?.variable() ??
+        this.getVariableFromPropertyAccess(ctx));
 
     if (!owner?.start) {
       return undefined;
@@ -172,12 +164,50 @@ export class PropertiesCollector implements ParseTreeListener {
       return true;
     }
 
-    // Keys of a map assigned as a whole: SET n = {...} / SET n += {...}
-    const setItem = enclosingExpression.parent;
-    return (
-      ctx.parent instanceof MapContext &&
-      (setItem instanceof SetPropsContext || setItem instanceof AddPropContext)
-    );
+    return this.getMapAssignment(ctx) !== undefined;
+  }
+
+  /**
+   * The SET item assigning a map literal holding the key as a whole,
+   * e.g. `SET n = {name: ...}` or `SET n += {name: ...}` for `name`.
+   */
+  private getMapAssignment(
+    ctx: PropertyKeyNameContext,
+  ): SetPropsContext | AddPropContext | undefined {
+    if (!(ctx.parent instanceof MapContext)) {
+      return undefined;
+    }
+
+    const setItem = findParent(
+      ctx,
+      (node) => node instanceof ExpressionContext,
+    )?.parent;
+    if (
+      setItem instanceof SetPropsContext ||
+      setItem instanceof AddPropContext
+    ) {
+      return setItem;
+    }
+
+    return undefined;
+  }
+
+  /** For a property being assigned, the expression assigned to it */
+  private getAssignedExpression(
+    ctx: PropertyKeyNameContext,
+  ): ExpressionContext | undefined {
+    const map = ctx.parent;
+    if (map instanceof MapContext && this.getMapAssignment(ctx)) {
+      const index = map.propertyKeyName().indexOf(ctx);
+      return map.expression(index) ?? undefined;
+    }
+
+    const assignment = this.getAssignmentCtx(ctx);
+    if (assignment && this.isLeftHandSide(ctx, assignment)) {
+      return this.getRightHandExpression(assignment);
+    }
+
+    return undefined;
   }
 
   /** Checks if a parent clause can only read properties */

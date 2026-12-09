@@ -313,7 +313,7 @@ describe('Property constraint types', () => {
     );
   });
 
-  test.fails('warns when setting properties from a map', () => {
+  test('warns when setting properties from a map', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person)
       SET n = {name: 500}`,
@@ -325,7 +325,7 @@ describe('Property constraint types', () => {
     );
   });
 
-  test.fails('warns when adding properties from a map', () => {
+  test('warns when adding properties from a map', () => {
     const diagnostics = getDiagnosticsForQuery({
       query: `MATCH (n:Person)
       SET n += {name: 500}`,
@@ -335,6 +335,38 @@ describe('Property constraint types', () => {
     expect(diagnostics[0]?.message).toBe(
       'Type mismatch for property name: expected STRING but was INTEGER',
     );
+  });
+
+  test('checks each map key against its own value', () => {
+    const query = `MATCH (n:Person) SET n = {other: 'Alice', name: 42}`;
+    const diagnostics = getDiagnosticsForQuery({
+      query,
+      dbSchema: testSchema,
+    });
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]).toMatchObject({
+      message:
+        'Type mismatch for property name: expected STRING but was INTEGER',
+      offsets: { start: query.indexOf('name'), end: query.indexOf('name') + 4 },
+    });
+  });
+
+  test('accepts matching types when setting properties from a map', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: `MATCH (n:Person) SET n = {name: 'Alice'}`,
+        dbSchema: testSchema,
+      }),
+    ).toEqual([]);
+  });
+
+  test('does not check keys of a nested map against the node constraints', () => {
+    expect(
+      getDiagnosticsForQuery({
+        query: `MATCH (n:Person) SET n = {other: {name: 42}}`,
+        dbSchema: testSchema,
+      }),
+    ).toEqual([]);
   });
 
   test.fails('warns for property assignment in CREATE', () => {
