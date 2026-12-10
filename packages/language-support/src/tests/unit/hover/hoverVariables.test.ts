@@ -117,7 +117,7 @@ describe('Variable hover', () => {
   });
 
   test('provides hover info for variables with more complex labels', () => {
-    const query = 'MATCH (n:Person|Pet) WHERE n:Neighbour RETURN ';
+    const query = 'MATCH (n:Person|Pet) WHERE n:Neighbour RETURN n';
     const { symbolTables } = languageService.lint(query, dbSchema);
     languageService.setSymbolsInfo({
       query,

@@ -6,6 +6,7 @@ import type {
   AllReduceExpressionInvalidArgumentsContext,
   AllReduceExpressionValidArgumentsContext,
   ArrowLineContext,
+  AnnotationParameterLiteralContext,
   AutoCompletionRuleContext,
   BooleanLiteralContext,
   ConsoleCommandContext,
@@ -348,6 +349,26 @@ class SyntaxHighlighter extends CypherParserListener {
     // Normally booleans are coloured as numbers in other languages
     if (ctx.start) {
       this.addToken(ctx.start, CypherTokenType.booleanLiteral, ctx.getText());
+    }
+  };
+
+  exitAnnotationParameterLiteral = (ctx: AnnotationParameterLiteralContext) => {
+    const boolean = ctx.TRUE() || ctx.FALSE();
+    if (boolean) {
+      this.addToken(
+        boolean.symbol,
+        CypherTokenType.booleanLiteral,
+        boolean.getText(),
+      );
+    }
+
+    const keywordLiteral = ctx.INF() ?? ctx.INFINITY() ?? ctx.NAN();
+    if (keywordLiteral) {
+      this.addToken(
+        keywordLiteral.symbol,
+        CypherTokenType.keywordLiteral,
+        keywordLiteral.getText(),
+      );
     }
   };
 
