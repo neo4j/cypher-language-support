@@ -702,6 +702,12 @@ RETURN *`;
 )
 RETURN 1`,
     ],
+    [
+      '@functionWithDescriptionDeprecationArgumentDescriptionReturnTypeDescriptionAndName(options: {deprecated:false})',
+      `@functionWithDescriptionDeprecationArgumentDescriptionReturnTypeDescriptionAndName(
+  options: {deprecated: false}
+)`,
+    ],
   ])('formats annotations: %s', (query, expected) => {
     verifyFormatting(query, expected);
   });
