@@ -1,29 +1,14 @@
 #!/usr/bin/env node
-// oxlint-disable no-console
 
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
-import type { SyntaxDiagnostic } from './syntaxValidation.js';
-import { lintCypherQuery } from './syntaxValidation.js';
-import { DiagnosticSeverity } from 'vscode-languageserver-types';
+import { lintCypherQuery } from '../syntaxValidation.js';
+import { printDiagnostics } from './print-diagnostic.js';
 
 const CYPHER_FILE_EXTENSIONS = ['.cy', '.cyp', '.cypher', '.cql'];
 
 interface ParsedArgs {
   inputPath?: string;
-}
-
-const ANSI_RESET = '\u001b[0m';
-
-enum ANSI_COLOR {
-  black = '\u001b[0;30m',
-  red = '\u001b[0;31m',
-  green = '\u001b[0;32m',
-  yellow = '\u001b[0;33m',
-  blue = '\u001b[0;34m',
-  purple = '\u001b[0;35m',
-  cyan = '\u001b[0;36m',
-  white = '\u001b[0;37m',
 }
 
 function main() {
@@ -63,49 +48,6 @@ function main() {
 }
 
 main();
-
-function colorAnsi(str: string, color: ANSI_COLOR) {
-  return `${color}${str}${ANSI_RESET}`;
-}
-
-function formatSeverity(severity: DiagnosticSeverity | undefined): string {
-  switch (severity) {
-    case DiagnosticSeverity.Error:
-      return colorAnsi('Error: ', ANSI_COLOR.red);
-    case DiagnosticSeverity.Warning:
-      return colorAnsi('Warning: ', ANSI_COLOR.yellow);
-    case DiagnosticSeverity.Information:
-      return colorAnsi('Information: ', ANSI_COLOR.blue);
-    case DiagnosticSeverity.Hint:
-      return 'Hint: ';
-    default:
-      return '';
-  }
-}
-
-function printDiagnostics(
-  input: string,
-  diagnostics: SyntaxDiagnostic[],
-): void {
-  for (const diagnostic of diagnostics) {
-    const inputByLines = input.split('\n');
-    console.log('\n');
-    for (let i = 0; i < inputByLines.length; i++) {
-      const line = inputByLines[i];
-      if (line) {
-        if (diagnostic.range.start.line === i) {
-          const lineStr = `${i} | `;
-          console.log(`${lineStr}${line}`);
-          console.log(
-            ' '.repeat(diagnostic.range.start.character - 1 + lineStr.length),
-            '^',
-          );
-        }
-      }
-    }
-    console.log(`${formatSeverity(diagnostic.severity)}${diagnostic.message}`);
-  }
-}
 
 function processFile(filePath: string): boolean {
   const input = readFileSync(filePath, 'utf8');

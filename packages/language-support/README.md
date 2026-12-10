@@ -52,6 +52,26 @@ cat file.cy | cypherfmt
 
 For more information, run `cypherfmt --help`.
 
+## Cypherlint
+
+This package includes a command-line tool for validating (linting) Cypher. It can be used with the `cypherlintp` command.
+
+```bash
+# Lint a file, and show the output of the lint
+cypherlint file.cy
+
+# Lint all .cy, .cyp, and .cypher files in a directory recursively
+cypherlint directory/
+
+# Lint from stdin
+cat file.cy | cypherlint
+```
+
+
+For more information, run `cypherfmt --help`.
+
+
+
 ## Parsing Cypher with ANTLR using our grammars
 
 This package no longer exports the generated ANTLR lexer/parser classes. If you need to
