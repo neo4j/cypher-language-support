@@ -220,7 +220,7 @@ n: Node
   test('writes the label expression of a labeled variable', () => {
     expect(
       variableHoverMarkdown(
-        'MATCH (n:Person|Pet) WHERE n:Neighbour RETURN ',
+        'MATCH (n:Person|Pet) WHERE n:Neighbour RETURN n',
         'MATCH (n:Person|Pet) WHERE '.length,
       ),
     ).toBe(

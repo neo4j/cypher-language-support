@@ -683,4 +683,32 @@ WHERE i.location = 'Location7'
 RETURN *`;
     verifyFormatting(query, expected);
   });
+
+  test.each([
+    ['@hint ( ) return 1', '@hint()\nRETURN 1'],
+    ['@hint ( TRUE ) return 1', '@hint(true)\nRETURN 1'],
+    [
+      "@hint (enabled:TRUE,disabled:FALSE,count:-1,min:-inf,max:infinity,value:nan,text:'text',items:[1,2],options:{x:3}) return 1",
+      `@hint(
+  enabled: true,
+  disabled: false,
+  count: -1,
+  min: -INF,
+  max: INFINITY,
+  value: NAN,
+  text: 'text',
+  items: [1, 2],
+  options: {x: 3}
+)
+RETURN 1`,
+    ],
+    [
+      '@functionWithDescriptionDeprecationArgumentDescriptionReturnTypeDescriptionAndName(options: {deprecated:false})',
+      `@functionWithDescriptionDeprecationArgumentDescriptionReturnTypeDescriptionAndName(
+  options: {deprecated: false}
+)`,
+    ],
+  ])('formats annotations: %s', (query, expected) => {
+    verifyFormatting(query, expected);
+  });
 });

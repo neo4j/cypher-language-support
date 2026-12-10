@@ -60,6 +60,7 @@ const lexerOperators = [
   CypherLexer.QUESTION,
   CypherLexer.REGEQ,
   CypherLexer.TIMES,
+  CypherLexer.COMMERCIAL_AT,
 ];
 
 const lexerBrackets = [
@@ -186,6 +187,7 @@ export const lexerKeywords = [
   CypherLexer.DATETIME,
   CypherLexer.DBMS,
   CypherLexer.DEALLOCATE,
+  CypherLexer.DEBUG,
   CypherLexer.DEFAULT,
   CypherLexer.DEFINE,
   CypherLexer.DEFINED,
