@@ -1,3 +1,8 @@
+import type {
+  ArgumentDescription,
+  ReturnDescription,
+} from '@neo4j-cypher/language-support';
+
 export function cleanType(type: string): string {
   let resultType = type;
 
@@ -8,6 +13,8 @@ export function cleanType(type: string): string {
   return resultType.replace(/\?/g, '');
 }
 
-export function cleanTypeDescription<T extends { type: string }>(arg: T) {
+export function cleanTypeDescription(
+  arg: ArgumentDescription | ReturnDescription,
+) {
   return { ...arg, type: cleanType(arg.type) };
 }

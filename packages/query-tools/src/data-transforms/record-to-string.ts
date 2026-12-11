@@ -7,6 +7,8 @@ import {
   isPath,
   isPoint,
   isRelationship,
+  isUnsupportedType,
+  isUUID,
   isVector,
 } from 'neo4j-driver';
 
@@ -18,6 +20,7 @@ import {
   isCypherPropertyType,
   isCypherTemporalType,
   isInt8Array,
+  unsupportedTypeToString,
 } from '../types/cypher-data-types.js';
 import { formatFloat } from './format-float.js';
 
@@ -29,41 +32,26 @@ export const spacialFormat = (p: Point): string => {
 };
 
 export function propertyToString(
-  property: CypherProperty,
+  property: CypherProperty | CypherProperty[],
   quoteStrings = true,
   localeFormattedDates = false,
 ): string {
   if (Array.isArray(property)) {
-    return `[${property.map((p) => propertyToString(p, quoteStrings)).join(', ')}]`;
+    return `[${property.map((p) => propertyToString(p, quoteStrings, localeFormattedDates)).join(', ')}]`;
   }
-
   if (property === null) {
     return 'null';
   }
-
-  if (isCypherTemporalType(property)) {
-    if (isDate(property) && localeFormattedDates) {
-      return property.toStandardDate().toLocaleDateString();
-    }
-    if (isLocalDateTime(property) && localeFormattedDates) {
-      return property.toStandardDate().toLocaleString();
-    }
+  if (typeof property === 'boolean') {
+    // cypher-shell renders booleans in uppercase, so match that here.
+    return property ? 'TRUE' : 'FALSE';
+  }
+  if (isInt(property)) {
     return property.toString();
   }
-
-  if (
-    typeof property === 'boolean' ||
-    isInt(property) ||
-    typeof property === 'bigint' ||
-    isVector(property)
-  ) {
-    return property.toString();
+  if (typeof property === 'bigint') {
+    return `${property.toString()}n`;
   }
-
-  if (isPoint(property)) {
-    return spacialFormat(property);
-  }
-
   if (typeof property === 'number') {
     return formatFloat(property);
   }
@@ -79,6 +67,32 @@ export function propertyToString(
     return 'ByteArray';
   }
 
+  if (isCypherTemporalType(property)) {
+    if (isDate(property) && localeFormattedDates) {
+      return property.toStandardDate().toLocaleDateString();
+    }
+    if (isLocalDateTime(property) && localeFormattedDates) {
+      return property.toStandardDate().toLocaleString();
+    }
+    return property.toString();
+  }
+
+  if (isUUID(property)) {
+    return property.toString();
+  }
+
+  if (isPoint(property)) {
+    return spacialFormat(property);
+  }
+
+  if (isVector(property)) {
+    return property.toString();
+  }
+
+  if (isUnsupportedType(property)) {
+    return unsupportedTypeToString(property);
+  }
+
   // This case shouldn't be used, but added as a fallback
   return String(property);
 }
@@ -87,7 +101,7 @@ const cypherShellStyleStringify = (
   value: Node | Relationship | Path,
   {
     stringStyle,
-    quoteStrings,
+    quoteStrings = true,
   }: { stringStyle: CypherStringStyle; quoteStrings: boolean },
 ): string => {
   const includeIds = stringStyle === 'cypher-with-ids';
@@ -141,7 +155,7 @@ const cypherShellStyleStringify = (
 
     return value.segments
       .map((segment, index) => {
-        const result: string[] = [];
+        const result = [];
 
         if (index === 0) {
           result.push(
@@ -213,7 +227,6 @@ const recursiveStringify = (
   }
 
   const indentation = '  '.repeat(indentationLevel);
-
   const nextIndentationLevel = indentationLevel + 1;
   const nextIdentation = '  '.repeat(nextIndentationLevel);
 
@@ -226,10 +239,7 @@ const recursiveStringify = (
 ${value
   .map(
     (v) =>
-      `${nextIdentation}${recursiveStringify(v, {
-        indentationLevel: nextIndentationLevel,
-        quoteStrings,
-      })}`,
+      `${nextIdentation}${recursiveStringify(v, { indentationLevel: nextIndentationLevel, quoteStrings })}`,
   )
   .join(',\n')}\n${indentation}]`;
   }

@@ -1,5 +1,6 @@
-import type { ParserRuleContext, ParseTree, Token } from 'antlr4ng';
-import type { DbSchema } from './dbSchema.js';
+import type { ParserRuleContext, ParseTree } from 'antlr4ng';
+import { Token } from 'antlr4ng';
+import type { DbSchema, Registry } from './dbSchema.js';
 import type {
   FunctionNameContext,
   ProcedureNameContext,
@@ -60,6 +61,26 @@ export function isDefined(x: unknown) {
   return x !== null && x !== undefined;
 }
 
+export function contextContainsRange(
+  ctx: ParserRuleContext,
+  start: number,
+  stop: number = start,
+): boolean {
+  return (
+    isDefined(ctx.start) &&
+    isDefined(ctx.stop) &&
+    ctx.start.start <= start &&
+    stop <= ctx.stop.stop
+  );
+}
+
+export function contextContainsToken(
+  ctx: ParserRuleContext,
+  token: Token,
+): boolean {
+  return contextContainsRange(ctx, token.start, token.stop);
+}
+
 export function inNodeLabel(stopNode: ParserRuleContext) {
   const nodePattern = findParent(
     stopNode,
@@ -82,6 +103,20 @@ export function inRelationshipType(stopNode: ParserRuleContext) {
   return relPattern instanceof RelationshipPatternContext;
 }
 
+/**
+ * Looks up a name from the query in one of the schema's registries. Indexing
+ * the registry directly would also find what every object inherits, so
+ * `$constructor` or `toString()` would look declared.
+ */
+export function getRegistryEntry<T>(
+  registry: Registry<T> | undefined,
+  name: string,
+): T | undefined {
+  return registry !== undefined && Object.hasOwn(registry, name)
+    ? registry[name]
+    : undefined;
+}
+
 export function findCaret(
   parsingResult: ParsingResult,
   caretPosition: number,
@@ -94,7 +129,7 @@ export function findCaret(
         return result;
       }
 
-      if (token.channel === 0) {
+      if (token.channel === Token.DEFAULT_CHANNEL) {
         result = { statement, token };
       }
     }
@@ -103,15 +138,47 @@ export function findCaret(
   return result;
 }
 
-export function findPreviousNonSpace(
+/**
+ * Whether the caret is inside a comment. A single-line comment still contains
+ * the caret right after its last character, since typing there extends it,
+ * while a multi-line comment ends at its closing star-slash.
+ */
+export function isCaretInComment(
+  parsingResult: ParsingResult,
+  caretPosition: number,
+): boolean {
+  for (const statement of parsingResult.statementsParsing) {
+    for (const token of statement.tokens) {
+      if (token.start >= caretPosition) {
+        return false;
+      }
+
+      if (
+        (token.type === CypherParser.SINGLE_LINE_COMMENT &&
+          caretPosition <= token.stop + 1) ||
+        (token.type === CypherParser.MULTI_LINE_COMMENT &&
+          caretPosition <= token.stop)
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Finds the closest token before the given index that the parser sees,
+ * skipping tokens on the hidden channel (whitespace and comments).
+ */
+export function findPreviousQueryToken(
   tokens: Token[],
   index: number,
 ): Token | undefined {
-  let i = index;
-  while (i > 0) {
-    const token = tokens[--i];
+  for (let i = index - 1; i >= 0; i--) {
+    const token = tokens[i];
 
-    if (token && token.type !== CypherParser.SPACE) {
+    if (token?.channel === Token.DEFAULT_CHANNEL) {
       return token;
     }
   }

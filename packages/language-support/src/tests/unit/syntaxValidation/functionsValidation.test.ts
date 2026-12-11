@@ -218,6 +218,37 @@ describe('Functions semantic validation spec', () => {
     ]);
   });
 
+  test('Syntax validation errors on missing function named like an inherited object property', () => {
+    const query = `RETURN constructor()`;
+
+    expect(
+      getDiagnosticsForQuery({
+        query,
+        dbSchema: { functions: testData.mockSchema.functions },
+      }),
+    ).toEqual([
+      {
+        offsets: {
+          end: 18,
+          start: 7,
+        },
+        message:
+          "Function constructor is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        range: {
+          end: {
+            character: 18,
+            line: 0,
+          },
+          start: {
+            character: 7,
+            line: 0,
+          },
+        },
+        severity: 1,
+      },
+    ]);
+  });
+
   test('Syntax validation does not error on existing function when database can be contacted', () => {
     const query = `RETURN abs(4)`;
 

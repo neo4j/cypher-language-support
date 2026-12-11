@@ -9,7 +9,15 @@ export {
   BacktickVariant,
 } from './autocompletion/autocompletionHelpers.js';
 export { backtickIfNeeded } from './autocompletion/autocompletionHelpers.js';
-export type { DbSchema, ScopedRegistry, Registry } from './dbSchema.js';
+export type {
+  CypherDataTypeName,
+  CypherParameter,
+  CypherPropertyName,
+  VectorType,
+  DbSchema,
+  ScopedRegistry,
+  Registry,
+} from './dbSchema.js';
 export type {
   HoverDescription,
   HoverInfo,

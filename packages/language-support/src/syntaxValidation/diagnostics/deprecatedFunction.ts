@@ -2,7 +2,7 @@ import { DiagnosticSeverity } from 'vscode-languageserver-types';
 import type { ParsedStatement } from '../../cypherLanguageService/parserWrapper/parserWrapper.js';
 import type { ParsedFunction } from '../../cypherLanguageService/parsingTypes.js';
 import type { DbSchema } from '../../dbSchema.js';
-import { resolveCypherVersion } from '../../helpers.js';
+import { getRegistryEntry, resolveCypherVersion } from '../../helpers.js';
 import type { SyntaxDiagnostic } from '../syntaxValidation.js';
 import { generateSyntaxDiagnostic } from './utils/generateSyntaxDiagnostic.js';
 
@@ -18,7 +18,10 @@ export function warningOnDeprecatedFunction(
     );
     const functionsInQuery = parsingResult.collectedFunctions;
     functionsInQuery.forEach((parsedFunction) => {
-      const fn = dbSchema.functions?.[cypherVersion]?.[parsedFunction.name];
+      const fn = getRegistryEntry(
+        dbSchema.functions?.[cypherVersion],
+        parsedFunction.name,
+      );
       const functionDeprecated = fn?.isDeprecated;
       const deprecatedBy = fn?.deprecatedBy ?? undefined;
       if (functionDeprecated) {

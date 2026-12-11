@@ -4,7 +4,7 @@ import { DiagnosticSeverity, Position } from 'vscode-languageserver-types';
 import type { TextDocument } from 'vscode-languageserver-textdocument';
 
 import type { DbSchema } from '../dbSchema.js';
-import { resolveCypherVersion } from '../helpers.js';
+import { getRegistryEntry, resolveCypherVersion } from '../helpers.js';
 import type { SymbolTable } from '../types.js';
 import { wrappedSemanticAnalysis } from './semanticAnalysisWrapper.js';
 import { warnOnSchemaPathViolations } from './diagnostics/schemaBasedValidation.js';
@@ -305,7 +305,10 @@ function errorOnUndeclaredProcedures(
 
     proceduresInQuery.forEach((parsedProcedure) => {
       const procedureExists = Boolean(
-        dbSchema.procedures?.[cypherVersion]?.[parsedProcedure.name],
+        getRegistryEntry(
+          dbSchema.procedures?.[cypherVersion],
+          parsedProcedure.name,
+        ),
       );
       if (!procedureExists) {
         const existsAsFunction = functionExists(

@@ -60,7 +60,10 @@ describe('Property constraint types', () => {
     (rhs) => {
       const diagnostics = getDiagnosticsForQuery({
         query: `MATCH (n:Person) SET n.name = ${rhs}`,
-        dbSchema: { ...testSchema, parameters: { value: 'Alice' } },
+        dbSchema: {
+          ...testSchema,
+          parameters: { value: { stringValue: 'Alice', type: 'String' } },
+        },
       });
       expect(diagnostics).toEqual([]);
     },

@@ -1,3 +1,4 @@
+import type { CypherParameter } from '../../../dbSchema.js';
 import { testData } from '../testData.js';
 import { getDiagnosticsForQuery } from './helpers.js';
 
@@ -2524,7 +2525,7 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
         dbSchema: {
           ...testData.mockSchema,
           parameters: {
-            'some param': 21,
+            'some param': { type: 'Integer' },
           },
         },
       }),
@@ -2548,6 +2549,50 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
         severity: 1,
       },
     ]);
+  });
+
+  test('Shows errors for missing parameters named like inherited object properties', () => {
+    const query = `RETURN $constructor`;
+
+    expect(
+      getDiagnosticsForQuery({
+        query,
+        dbSchema: {
+          parameters: { myParam: { type: 'Integer', stringValue: '50' } },
+        },
+      }),
+    ).toEqual([
+      {
+        message: 'Parameter $constructor is not defined.',
+        offsets: {
+          end: 19,
+          start: 7,
+        },
+        range: {
+          end: {
+            character: 19,
+            line: 0,
+          },
+          start: {
+            character: 7,
+            line: 0,
+          },
+        },
+        severity: 1,
+      },
+    ]);
+  });
+
+  test('Shows no errors for existing parameters named like inherited object properties', () => {
+    const query = `RETURN $constructor`;
+    const parameter: CypherParameter = { type: 'Integer', stringValue: '50' };
+
+    expect(
+      getDiagnosticsForQuery({
+        query,
+        dbSchema: { parameters: { constructor: parameter } },
+      }),
+    ).toEqual([]);
   });
 
   test('Semantic analysis should not error on using cypher 25', () => {

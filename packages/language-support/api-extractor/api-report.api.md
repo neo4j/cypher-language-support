@@ -87,6 +87,9 @@ export type Constraint = {
     propertyType: string;
 };
 
+// @public
+export type CypherDataTypeName = CypherPropertyName | 'Node' | 'Relationship' | 'Path' | 'Map';
+
 // @public (undocumented)
 export class CypherLanguageService {
     constructor(input?: {
@@ -125,6 +128,15 @@ export class CypherLanguageService {
     // (undocumented)
     setSymbolsInfo(symbolsInfo: SymbolsInfo, sendMessage?: (symbolTables: SymbolTable[]) => Promise<void>): void;
 }
+
+// @public
+export interface CypherParameter {
+    stringValue?: string;
+    type?: CypherDataTypeName;
+}
+
+// @public (undocumented)
+export type CypherPropertyName = 'Float' | 'null' | 'String' | 'Bigint' | 'Boolean' | `List${string}` | 'LocalTime' | 'Time' | 'Date' | 'LocalDateTime' | 'DateTime' | 'Integer' | 'Duration' | 'Point' | 'ByteArray' | `Vector<${VectorType}>${string}` | 'Unknown';
 
 // @public (undocumented)
 export enum CypherTokenType {
@@ -207,7 +219,7 @@ export interface DbSchema {
     // (undocumented)
     labels?: string[];
     // (undocumented)
-    parameters?: Record<string, unknown>;
+    parameters?: Record<string, CypherParameter>;
     // (undocumented)
     procedures?: ScopedRegistry<Neo4jProcedure>;
     // (undocumented)
@@ -287,7 +299,12 @@ export type HoverInfo = {
 } & MethodHoverInfo) | ({
     kind: 'procedure';
     returnValues: HoverDescription[];
-} & MethodHoverInfo);
+} & MethodHoverInfo) | {
+    kind: 'parameter';
+    name: string;
+    type?: string;
+    value?: string;
+};
 
 // @public (undocumented)
 export const _internalFeatureFlags: FeatureFlags;
@@ -578,6 +595,9 @@ export interface TokenPosition {
 
 // @public (undocumented)
 export function toSignatureInformation(curr: Neo4jFunction | Neo4jProcedure): SignatureInformation;
+
+// @public (undocumented)
+export type VectorType = 'INT8' | 'INT16' | 'INT32' | 'INT64' | 'FLOAT32' | 'FLOAT64';
 
 // (No @packageDocumentation comment for this package)
 

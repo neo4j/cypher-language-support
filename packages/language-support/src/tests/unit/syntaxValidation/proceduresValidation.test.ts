@@ -166,6 +166,37 @@ meaning that it expects at least 3 arguments of types NODE, STRING, ANY
     ]);
   });
 
+  test('Syntax validation errors on missing procedure named like an inherited object property', () => {
+    const query = `CALL constructor()`;
+
+    expect(
+      getDiagnosticsForQuery({
+        query,
+        dbSchema: { procedures: testData.mockSchema.procedures },
+      }),
+    ).toEqual([
+      {
+        offsets: {
+          end: 16,
+          start: 5,
+        },
+        message:
+          "Procedure constructor is not present in the database. Make sure you didn't misspell it or that it is available when you run this statement in your application",
+        range: {
+          end: {
+            character: 16,
+            line: 0,
+          },
+          start: {
+            character: 5,
+            line: 0,
+          },
+        },
+        severity: 1,
+      },
+    ]);
+  });
+
   test('Syntax validation does not error on existing procedure when database can be contacted', () => {
     const query = `CALL mockProcedure()`;
 

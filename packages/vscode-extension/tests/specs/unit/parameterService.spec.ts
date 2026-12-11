@@ -160,7 +160,7 @@ suite('Parameter service spec', () => {
             'transport-class': 'Vector',
           },
           stringValue: 'vector([1, 2, 3], 3, INTEGER NOT NULL)',
-          type: 'Vector',
+          type: 'Vector<INT64>(3)',
           evaluatedStatement: 'VECTOR([1,2,3], 3, INT64)',
         },
       });

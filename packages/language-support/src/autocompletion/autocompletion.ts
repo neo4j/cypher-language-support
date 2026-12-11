@@ -1,7 +1,7 @@
 import type { ParsingResult } from '../cypherLanguageService/parserWrapper/parserWrapper.js';
 import { createParsingResult } from '../cypherLanguageService/parserWrapper/parserWrapper.js';
 import type { DbSchema } from '../dbSchema.js';
-import { findCaret } from '../helpers.js';
+import { findCaret, isCaretInComment } from '../helpers.js';
 import type { CompletionItem, SymbolsInfo } from '../types.js';
 import { completionCoreCompletion } from './completionCoreCompletions.js';
 
@@ -30,6 +30,10 @@ export function autocompleteWithParsingResult(
 ): CompletionItem[] {
   const resolvedParsingResult =
     parsingResult ?? createParsingResult(query, { consoleCommandsEnabled });
+
+  if (isCaretInComment(resolvedParsingResult, caretPosition)) {
+    return [];
+  }
 
   /* We try to locate the statement where the caret is and the token of the caret
 

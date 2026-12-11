@@ -11,6 +11,8 @@ import type {
   Relationship,
   Time,
   Vector,
+  UnsupportedType,
+  UUID,
 } from 'neo4j-driver';
 import {
   isDate,
@@ -21,15 +23,20 @@ import {
   isLocalTime,
   isPoint,
   isTime,
+  isUnsupportedType,
+  isUUID,
   isVector,
 } from 'neo4j-driver';
+
+// Copypaste from Neo4j's upx repo, mostly from `cypher-data-types.ts`
+
 export type NumberOrInteger = number | Integer | bigint;
 
 /**
       The neo4j driver type mapping - https://neo4j.com/docs/javascript-manual/current/cypher-workflow/#js-driver-type-mapping
-      
+
       Star denotes custom driver class.
-      
+
       Cypher(neo4j) -  Driver type(js)
       null          - null
       List          - array
@@ -49,6 +56,7 @@ export type NumberOrInteger = number | Integer | bigint;
       Node          - Node*
       Relationship  - Relationship*
       Path          - Path*
+      Vector        - Vector*
       */
 
 export type CypherBasicPropertyType =
@@ -62,13 +70,15 @@ export type CypherBasicPropertyType =
   | CypherTemporalType
   | Point
   | Vector<
-      | BigInt64Array
       | Float32Array
       | Float64Array
       | Int8Array
       | Int16Array
       | Int32Array
-    >;
+      | BigInt64Array
+    >
+  | UnsupportedType
+  | UUID;
 
 export type CypherTemporalType =
   | Date<NumberOrInteger>
@@ -140,7 +150,9 @@ export const isCypherBasicPropertyType = (
     isInt(value) ||
     isCypherTemporalType(value) ||
     isPoint(value) ||
-    isVector(value)
+    isVector(value) ||
+    isUnsupportedType(value) ||
+    isUUID(value)
   );
 };
 
@@ -158,7 +170,10 @@ export const isCypherPropertyType = (
 };
 
 export function isInt8Array(val: unknown): val is Int8Array {
-  return (
-    typeof val === 'object' && val !== null && val.constructor === Int8Array
-  );
+  return typeof val === 'object' && val?.constructor === Int8Array;
 }
+
+export const unsupportedTypeToString = (value: UnsupportedType): string =>
+  value.message !== undefined && value.message !== ''
+    ? `${value.toString()}: ${value.message}`
+    : value.toString();
