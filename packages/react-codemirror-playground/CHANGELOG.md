@@ -1,5 +1,14 @@
 # @neo4j-cypher/react-codemirror-playground
 
+## 2.0.0-next.44
+
+### Patch Changes
+
+- afaa903: Update grammar and semantic analysis to 2026.12
+- Updated dependencies [afaa903]
+  - @neo4j-cypher/language-support@2.0.0-next.41
+  - @neo4j-cypher/react-codemirror@2.0.0-next.44
+
 ## 2.0.0-next.43
 
 ### Patch Changes
