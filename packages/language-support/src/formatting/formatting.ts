@@ -10,6 +10,9 @@ import type {
   AlterAuthRuleContext,
   AlterCommandContext,
   AlterCurrentGraphTypeContext,
+  AnnotationContext,
+  AnnotationParametersContext,
+  AnnotationParameterLiteralContext,
   AnyPathContext,
   AnyShortestPathContext,
   ArcTypePointingRightContext,
@@ -1709,6 +1712,58 @@ class TreePrintVisitor extends CypherCmdParserVisitor<void> {
     this.breakLine();
     this.visitChildren(ctx);
     this.preserveExplicitNewlineAfter(ctx);
+  };
+
+  visitAnnotation = (ctx: AnnotationContext) => {
+    const annotationGroup = this.startGroup();
+    this._visit(ctx.COMMERCIAL_AT());
+    this.avoidSpaceBetween();
+    this.avoidBreakBetween();
+    this._visit(ctx.symbolicNameString());
+    this.avoidSpaceBetween();
+    this.avoidBreakBetween();
+    this._visit(ctx.LPAREN());
+    const argsIndent = this.addIndentation();
+    this.avoidSpaceBetween();
+    this._visit(ctx.annotationParameters());
+    this.avoidSpaceBetween();
+    this.removeIndentation(argsIndent);
+    this._visitTerminalRaw(ctx.RPAREN(), {
+      dontConcatenate: true,
+      spacingChoice: 'SPACE_AFTER',
+    });
+    this.endGroup(annotationGroup);
+  };
+
+  visitAnnotationParameters = (ctx: AnnotationParametersContext) => {
+    const parameters = ctx.annotationParameter();
+    for (let i = 0; i < parameters.length; i++) {
+      const parameterGroup = this.startGroup();
+      this._visit(parameters[i]);
+      this._visit(ctx.COMMA(i));
+      this.endGroup(parameterGroup);
+    }
+  };
+
+  visitAnnotationParameterLiteral = (
+    ctx: AnnotationParameterLiteralContext,
+  ) => {
+    this._visit(ctx.stringLiteral());
+    this._visit(ctx.numberLiteral());
+    this._visit(ctx.map());
+    this._visit(ctx.listLiteral());
+    this._visitTerminalRaw(ctx.TRUE(), {
+      lowerCase: true,
+      spacingChoice: 'SPACE_AFTER',
+    });
+    this._visitTerminalRaw(ctx.FALSE(), {
+      lowerCase: true,
+      spacingChoice: 'SPACE_AFTER',
+    });
+    this._visitTerminalRaw(ctx.MINUS());
+    this._visit(ctx.INF());
+    this._visit(ctx.INFINITY());
+    this._visit(ctx.NAN());
   };
 
   visitForListClause = (ctx: ForListClauseContext) => {

@@ -115,6 +115,30 @@ clause
    | foreachClause
    | orderBySkipLimitClause
    | composableCommandClauses
+   | annotation
+   ;
+   
+annotation
+   : COMMERCIAL_AT symbolicNameString LPAREN ( annotationParameters )? RPAREN
+   ;
+   
+annotationParameters
+   : annotationParameter ( COMMA annotationParameter )*
+   ;
+   
+annotationParameter
+   : (symbolicNameString COLON)? annotationParameterLiteral
+   ;
+   
+annotationParameterLiteral
+   : stringLiteral
+   | numberLiteral
+   | map
+   | listLiteral
+   | TRUE
+   | FALSE
+   | MINUS? ( INF | INFINITY )
+   | NAN
    ;
 
 useClause
@@ -327,7 +351,7 @@ procedureResultItem
    ;
 
 loadCSVClause
-   : LOAD CSV (WITH HEADERS)? FROM expression AS variable (FIELDTERMINATOR stringLiteral)?
+   : LOAD CSV (WITH HEADERS)? FROM expression (WITH SECRET commandNameExpression)? AS variable (FIELDTERMINATOR stringLiteral)?
    ;
 
 foreachClause
@@ -1121,6 +1145,7 @@ composableShowCommandClauses
       | showSettings
       | showTransactions
       | showDatabase
+      | showSecrets
    )
    ;
 
@@ -1829,6 +1854,7 @@ dbmsPrivilege
       ALTER (ALIAS | AUTH RULE | (COMPOSITE | VIRTUAL GRAPH)? DATABASE | USER)
       | ASSIGN (PRIVILEGE | ROLE)
       | (ALIAS | (COMPOSITE | VIRTUAL GRAPH)? DATABASE | PRIVILEGE | ROLE | SERVER | USER METADATA? | AUTH RULE | EXTERNAL SECRET | SECRET) MANAGEMENT
+      | DEBUG
       | dbmsPrivilegeExecute
       | RENAME (AUTH RULE | ROLE | USER)
       | CREATE SECRET
@@ -2025,6 +2051,15 @@ dropSecret
     : SECRET commandNameExpression (IF EXISTS)?
     ;
 
+showSecrets
+    : secretToken commandNameExpression? (AS commandToken)? showCommandYieldWhere?
+    ;
+
+secretToken
+    : SECRET
+    | SECRETS
+    ;
+
 secretSetClause
     : SET symbolicNameString (FROM EXTERNAL SECRET)? (stringLiteral | parameter["STRING"])
     ;
@@ -2098,7 +2133,7 @@ aliasAction
 
 alterDatabase
    : DATABASE symbolicAliasNameOrParameter (IF EXISTS)? (
-      (SET (alterDatabaseAccess | alterDatabaseTopology | alterReplicaTopology | alterGraphShard | alterPropertyShards | alterDatabaseOption | defaultLanguageSpecification))+
+      (SET (alterDatabaseAccess | alterDatabaseTopology | alterReplicaTopology | alterGraphShard | alterPropertyShards | alterVirtualGraph | alterDatabaseOption | defaultLanguageSpecification))+
       | (REMOVE OPTION symbolicNameString)+
    ) waitClause?
    ;
@@ -2527,6 +2562,7 @@ unescapedSymbolicNameString_
    | DATETIME
    | DBMS
    | DEALLOCATE
+   | DEBUG
    | DEFAULT
    | DEFINE
    | DEFINED

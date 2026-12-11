@@ -532,4 +532,21 @@ MAPPING {
 }`;
     verifyFormatting(query, expected);
   });
+
+  test.each([
+    [
+      "load csv from 'file:///data.csv' with secret $credential as row return row",
+      "LOAD CSV FROM 'file:///data.csv' WITH SECRET $credential AS row\nRETURN row",
+    ],
+    [
+      'show secrets $name as commands yield *',
+      'SHOW SECRETS $name AS COMMANDS\nYIELD *',
+    ],
+    [
+      'alter database foo set secret $credential',
+      'ALTER DATABASE foo SET SECRET $credential',
+    ],
+  ])('preserves new command syntax: %s', (query, expected) => {
+    verifyFormatting(query, expected);
+  });
 });
