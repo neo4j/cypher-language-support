@@ -22,8 +22,10 @@ export type LabelOrRelType = HasPosition & {
 
 export type PropertyType = HasPosition & {
   propertyName: string;
+  /** The variable or pattern owning the property; unset for e.g. `$param.key` or map literal keys */
   variable?: {
-    name: string;
+    /** Unset for anonymous patterns like `(:Movie {title: ...})` */
+    name?: string;
     start: number;
   };
   type: 'read' | 'write';
