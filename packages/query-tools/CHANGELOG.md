@@ -1,5 +1,12 @@
 # @neo4j-cypher/query-tools
 
+## 2.0.0-next.41
+
+### Patch Changes
+
+- Updated dependencies [afaa903]
+  - @neo4j-cypher/language-support@2.0.0-next.41
+
 ## 2.0.0-next.40
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @neo4j-cypher/language-support
 
+## 2.0.0-next.41
+
+### Patch Changes
+
+- afaa903: Update grammar and semantic analysis to 2026.12
+
 ## 2.0.0-next.40
 
 ### Patch Changes

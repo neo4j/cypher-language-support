@@ -1,5 +1,13 @@
 # @neo4j-cypher/react-codemirror
 
+## 2.0.0-next.44
+
+### Patch Changes
+
+- Updated dependencies [afaa903]
+  - @neo4j-cypher/language-support@2.0.0-next.41
+  - @neo4j-cypher/lint-worker@1.10.1-next.18
+
 ## 2.0.0-next.43
 
 ### Patch Changes
