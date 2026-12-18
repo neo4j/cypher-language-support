@@ -27,7 +27,15 @@ statement
    ;
 
 queryWithLocalDefinitions
-   : (DEFINE localDefinition)* nextStatement
+   : (DEFINE localDefinition)* (VALUE valueDefinitionClause)* nextStatement
+   ;
+
+valueDefinitionClause
+   : valueDefinition (COMMA valueDefinition)*
+   ;
+
+valueDefinition
+   : variable EQ expression
    ;
 
 localDefinition
@@ -709,6 +717,7 @@ expression1
    | parenthesizedExpression
    | functionInvocation
    | interpolatedStringLiteral
+   | pathValueConstructor
    | variable
    | obfuscatedLiteral
    ;
@@ -928,6 +937,12 @@ variable
 
 obfuscatedLiteral
    : OBFUSCATION
+   ;
+
+// The comma is mandatory so that a subscript on a list named `path`, e.g. path[0], is never
+// parsed as a constructor
+pathValueConstructor
+   : PATH LBRACKET expression COMMA expression (COMMA expression)* RBRACKET
    ;
 
 // Returns non-list of propertyKeyNames
@@ -2091,7 +2106,7 @@ graphShard
    ;
 
 propertyShard
-   : PROPERTY (SHARD | SHARDS) LCURLY COUNT UNSIGNED_DECIMAL_INTEGER (SET? TOPOLOGY uIntOrIntParameter replicaToken)? RCURLY
+   : PROPERTY (SHARD | SHARDS) LCURLY COUNT UNSIGNED_DECIMAL_INTEGER (SET? TOPOLOGY (replicaTopology)+)? RCURLY
    ;
 
 topology
@@ -2099,7 +2114,7 @@ topology
    ;
 
 primaryTopology
-   : uIntOrIntParameter primaryToken
+   : uIntOrIntParameter primaryToken requireTagsClause?
    ;
 
 primaryToken
@@ -2107,15 +2122,23 @@ primaryToken
    ;
 
 secondaryTopology
-   : uIntOrIntParameter secondaryToken
+   : uIntOrIntParameter secondaryToken requireTagsClause?
    ;
 
 secondaryToken
    : SECONDARY | SECONDARIES
    ;
 
+replicaTopology
+   : uIntOrIntParameter replicaToken requireTagsClause?
+   ;
+
 replicaToken
    : REPLICA | REPLICAS
+   ;
+
+requireTagsClause
+   : REQUIRE SERVER tagToken (stringLiteral | stringListLiteral | parameter["ANY"])
    ;
 
 defaultLanguageSpecification
@@ -2159,7 +2182,7 @@ alterPropertyShards
    ;
 
 alterReplicaTopology
-   : TOPOLOGY uIntOrIntParameter replicaToken
+   : TOPOLOGY (replicaTopology)+
    ;
 
 // Virtual graph elements

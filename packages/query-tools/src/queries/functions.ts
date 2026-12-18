@@ -50,6 +50,7 @@ const functionSchema: JSONSchemaType<Neo4jFunction> = {
     signature: { type: 'string' },
     isDeprecated: { type: 'boolean', default: false },
     deprecatedBy: { type: 'string', nullable: true },
+    deterministic: { type: 'boolean', nullable: true },
   },
   required: [
     'aggregating',
