@@ -3241,6 +3241,12 @@ class TreePrintVisitor extends CypherCmdParserVisitor<void> {
       this._visit(ctx.localDefinition(i));
       this.breakLine();
     }
+    for (let i = 0; i < ctx.VALUE().length; i++) {
+      this._visit(ctx.VALUE(i));
+      this.avoidBreakBetween();
+      this._visit(ctx.valueDefinitionClause(i));
+      this.breakLine();
+    }
     this.visit(ctx.nextStatement());
   };
 

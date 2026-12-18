@@ -41,6 +41,7 @@ export type Neo4jFunction = {
   aggregating: boolean;
   isDeprecated: boolean;
   deprecatedBy?: string;
+  deterministic?: boolean;
 };
 
 export type CompletionItem = VSCodeCompletionItem & {

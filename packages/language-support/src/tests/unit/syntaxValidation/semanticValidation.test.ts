@@ -2580,4 +2580,79 @@ In this case, \`p\` is defined in the same \`MATCH\` clause as ((a)-[e]->(b {h: 
       }),
     ).toEqual([]);
   });
+
+  test('Handles deterministic field on functions', () => {
+    const existingSchema = testData.mockSchema;
+    const dbSchema = {
+      ...existingSchema,
+      functions: {
+        'CYPHER 5': { ...existingSchema.functions['CYPHER 5'] },
+        'CYPHER 25': {
+          ...existingSchema.functions['CYPHER 25'],
+          'apoc.nonDeterministic': {
+            name: 'apoc.nonDeterministic',
+            category: '',
+            description: 'non-deterministic apoc function',
+            isBuiltIn: false,
+            argumentDescription: [],
+            returnDescription: 'random number',
+            signature: 'apoc.nonDeterministic() :: INTEGER',
+            aggregating: false,
+            isDeprecated: false,
+            deterministic: false,
+          },
+          'apoc.deterministic': {
+            name: 'apoc.deterministic',
+            category: '',
+            description: 'deterministic apoc function',
+            isBuiltIn: false,
+            argumentDescription: [],
+            returnDescription: 'deterministic number',
+            signature: 'apoc.deterministic() :: INTEGER',
+            aggregating: false,
+            isDeprecated: false,
+            deterministic: true,
+          },
+        },
+      },
+    };
+
+    expect(
+      getDiagnosticsForQuery({
+        query: 'CYPHER 25 RETURN count(apoc.nonDeterministic())',
+        dbSchema: {
+          ...dbSchema,
+        },
+      }),
+    ).toEqual([
+      {
+        message:
+          "Can't use non-deterministic (random) functions inside of aggregate functions.",
+        offsets: {
+          end: 46,
+          start: 23,
+        },
+        range: {
+          end: {
+            character: 46,
+            line: 0,
+          },
+          start: {
+            character: 23,
+            line: 0,
+          },
+        },
+        severity: 1,
+      },
+    ]);
+
+    expect(
+      getDiagnosticsForQuery({
+        query: 'CYPHER 25 RETURN count(apoc.deterministic())',
+        dbSchema: {
+          ...dbSchema,
+        },
+      }),
+    ).toEqual([]);
+  });
 });

@@ -345,6 +345,7 @@ export type Neo4jFunction = {
     aggregating: boolean;
     isDeprecated: boolean;
     deprecatedBy?: string;
+    deterministic?: boolean;
 };
 
 // @public (undocumented)
