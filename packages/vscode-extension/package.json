@@ -58,7 +58,7 @@
     "@neo4j-nvl/interaction-handlers": "2.0.0",
     "@neo4j-nvl/react": "2.0.0",
     "@tanstack/react-table": "8.21.3",
-    "axios": "1.20.0",
+    "axios": "1.21.0",
     "neo4j-driver": "catalog:",
     "react": "19.2.8",
     "react-dom": "19.2.8",
